@@ -1,0 +1,883 @@
+<title>Proportional Tone Chain</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:ital,wght@0,500;1,400&family=Noto+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single horizontal chain of tones (a linked list), each tone wrapped in
+   concentric jins rings; controls sit above it, a legend of the visible ajnas below. */
+:root {
+  /* Dark first, to sit beside DiArMaqAr's charcoal + plum interface. */
+  --bg: #2b2533;          /* lifted plum-charcoal */
+  --surface: #362f40;
+  --surface-2: #42394e;
+  --line: #5d526b;
+  --fg: #fbf7fd;
+  --muted: #cbc0d6;
+  --accent: #cf8cff;      /* bright amethyst, a lighter cousin of the site's purple */
+  --accent-2: #ff6fb5;    /* bright rose, a cousin of the site's magenta */
+  --gold: #ffd36e;
+  --node: #4a4058;
+  --node-line: #b7a9c6;
+  /* Jins ring palette */
+  --j0: #ffc94d; --j1: #f2dcb3; --j2: #3fe0cf; --j3: #ff8fb4;
+  --j4: #e77bff; --j5: #a99cff; --j6: #6cc4ff; --j7: #ff9f6e;
+  --j8: #c4ec5e; --j9: #ff6d8a; --j10: #6bf0a0; --j11: #fff07a;
+  --j12: #b98cff; --j13: #45d1ff; --j14: #ffb8ec; --j15: #e9bc78;
+  --font-display: "Noto Serif Display", "Iowan Old Style", Georgia, serif;
+  --font-body: "Noto Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #fdfbff; --surface: #ffffff; --surface-2: #f5effa; --line: #e3d8ec;
+    --fg: #2a2033; --muted: #74687e; --accent: #8a3fd1; --accent-2: #e0378c; --gold: #d99a00;
+    --node: #ffffff; --node-line: #a596b3;
+    --j0: #f0a800; --j1: #d4ae78; --j2: #00b8a6; --j3: #f2588f;
+    --j4: #c83fe0; --j5: #6f5cf0; --j6: #1f9bf0; --j7: #ff7a3d;
+    --j8: #8cc020; --j9: #f03e62; --j10: #1fc46a; --j11: #e8c400;
+    --j12: #9058e8; --j13: #00a9d8; --j14: #ec6fcf; --j15: #c98a3a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #fdfbff; --surface: #ffffff; --surface-2: #f5effa; --line: #e3d8ec;
+  --fg: #2a2033; --muted: #74687e; --accent: #8a3fd1; --accent-2: #e0378c; --gold: #d99a00;
+  --node: #ffffff; --node-line: #a596b3;
+  --j0: #f0a800; --j1: #d4ae78; --j2: #00b8a6; --j3: #f2588f;
+  --j4: #c83fe0; --j5: #6f5cf0; --j6: #1f9bf0; --j7: #ff7a3d;
+  --j8: #8cc020; --j9: #f03e62; --j10: #1fc46a; --j11: #e8c400;
+  --j12: #9058e8; --j13: #00a9d8; --j14: #ec6fcf; --j15: #c98a3a;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.5;
+  padding-block: 10px 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1500px; margin: 0 auto; display: grid; gap: 10px; }
+
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.3rem, 2.4vw, 1.6rem); margin: 0; letter-spacing: 0.01em; text-wrap: balance; }
+h1 em { color: var(--accent); font-style: italic; font-weight: 400; }
+.lede { margin: 0; color: var(--muted); font-size: 0.82rem; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.field { display: grid; gap: 2px; min-width: 0; }
+.divider { align-self: stretch; width: 1px; background: var(--line); margin: 0 4px; }
+.field > span, .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; }
+select, input[type="search"] {
+  font: inherit; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 6px; max-width: 100%; font-size: 0.85rem;
+}
+select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#system { width: 260px; }
+#maqam { width: 200px; }
+#tonic { width: 150px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.85rem; background: var(--surface-2); color: var(--muted); border: 0; padding: 4px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.btn { font: inherit; font-size: 0.85rem; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; letter-spacing: 0.04em; }
+.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; padding-bottom: 5px; font-size: 0.85rem; }
+
+.focus-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.focus-tag { align-self: center; margin-top: 12px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; color: var(--accent-2); border: 1px solid var(--accent-2); border-radius: 4px; padding: 2px 7px; }
+.focus-summary { color: var(--muted); min-width: 0; font-size: 0.82rem; }
+.focus-summary b { color: var(--fg); font-weight: 600; }
+
+.stage { position: relative; display: flex; align-items: center; min-height: clamp(340px, 54vh, 680px); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; overflow-y: hidden; }
+.stage-inner { position: relative; width: max-content; }
+svg { display: block; }
+.status { padding: 40px 16px; color: var(--muted); text-align: center; }
+
+/* chain */
+.link { stroke: var(--node-line); stroke-width: 1.4; fill: none; }
+.link-cents { font-family: var(--font-mono); font-size: 9.5px; fill: var(--muted); text-anchor: middle; }
+.node circle { fill: var(--node); stroke: var(--node-line); stroke-width: 1.4; transition: opacity .2s; }
+.node .en { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.node .nm { font-size: 14px; fill: var(--fg); }
+.node .ct { font-family: var(--font-mono); font-size: 9.5px; fill: var(--muted); }
+.node { transition: opacity .2s; }
+.node.tonic circle { stroke: var(--gold); stroke-width: 2.4; }
+.node.in-maqam circle { stroke: var(--fg); stroke-width: 2; }
+.node.dim { opacity: 0.16; }
+.node.ext { opacity: 0.55; }
+.octave-mark { stroke: var(--line); stroke-dasharray: 2 4; }
+.guide { fill: none; stroke: var(--line); stroke-width: 1; }
+.node { cursor: pointer; touch-action: none; }
+.node.playing { opacity: 1; }
+.node.playing circle { fill: var(--accent); stroke: var(--accent); }
+.node.playing .en { fill: #fff; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.octave-label { font-size: 10px; fill: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* rings */
+.ring { fill: none; filter: saturate(1.1); stroke-width: 1.8; transform-box: fill-box; transform-origin: center; transition: transform .18s ease, stroke-width .18s ease, opacity .18s ease; }
+.ring-hit { fill: none; stroke: transparent; stroke-width: 3; pointer-events: stroke; cursor: pointer; }
+svg.has-hot .ring { opacity: 0.13; }
+svg.has-hot .ring.hot { opacity: 1; stroke-width: 2.8; transform: scale(1.18); }
+.ring.start { stroke-width: 3.2; }
+.ring.rest { stroke-width: 1.1; pointer-events: none; }
+svg.has-hot .ring.start.hot { stroke-width: 4; }
+.keys-hint { color: var(--muted); font-size: 0.76rem; }
+.keys-hint kbd { font-family: var(--font-mono); font-size: 0.72rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--fg); }
+
+/* maqam path arcs */
+.arc { fill: none; stroke: var(--accent-2); stroke-width: 1.5; }
+.arc-cents { font-family: var(--font-mono); font-size: 9px; fill: var(--accent-2); text-anchor: middle; }
+.arc-head { fill: var(--accent-2); }
+
+.tip {
+  position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -100%);
+  background: var(--surface-2); border: 1px solid var(--tip-color, var(--line)); border-radius: 8px;
+  padding: 7px 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .28); max-width: 340px; white-space: normal;
+}
+.tip .t { font-family: var(--font-display); font-size: 1.05rem; color: var(--tip-color, var(--fg)); line-height: 1.2; }
+.tip .s { color: var(--muted); font-size: 0.78rem; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px; max-height: 64px; overflow-y: auto; }
+.chip {
+  font: inherit; font-size: 0.74rem; display: inline-flex; align-items: center; gap: 5px;
+  background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 999px;
+  padding: 1px 8px 1px 4px; cursor: pointer;
+}
+.chip .dot { width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid var(--c); }
+.chip.off { opacity: 0.4; }
+.chip.off .dot { border-style: dashed; }
+.chip:hover { border-color: var(--c); }
+.legend-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; justify-content: space-between; }
+.legend-head .hint { color: var(--muted); font-size: 0.8rem; }
+.links { display: flex; gap: 10px; }
+.links button { font: inherit; font-size: 0.8rem; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; }
+.notes { color: var(--muted); font-size: 0.75rem; }
+.notes summary { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .ring, .node, .node circle { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Maqām <em>Tone Chain</em></h1>
+    <p class="lede">Node spacing is proportional to the interval in cents. Hover a ring to see its jins. Pick a maqām to isolate it.</p>
+  </header>
+
+  <section class="panel toolbar" aria-label="Settings and focus">
+    <div class="row">
+      <label class="field"><span>Tuning system</span><select id="system"></select></label>
+      <div class="field"><span>Ajnās</span>
+        <div class="seg" role="group" aria-label="Ajnās shown">
+          <button type="button" id="mode-core" aria-pressed="true">Core 12</button>
+          <button type="button" id="mode-all" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <div class="field"><span>Spacing</span>
+        <div class="seg" role="group" aria-label="Spacing">
+          <button type="button" id="zoom-out" aria-label="Tighter">−</button>
+          <button type="button" id="zoom-in" aria-label="Wider">+</button>
+        </div>
+      </div>
+      <span class="divider" aria-hidden="true"></span>
+      <label class="field"><span>Maqām</span><select id="maqam"></select></label>
+      <label class="field"><span>Starting note</span><select id="tonic" disabled></select></label>
+      <div class="field"><span>Direction</span>
+        <div class="seg" role="group" aria-label="Direction">
+          <button type="button" id="dir-asc" aria-pressed="true">Asc</button>
+          <button type="button" id="dir-desc" aria-pressed="false">Desc</button>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="hide-others"> Hide others</label>
+      <button type="button" class="btn primary" id="play" disabled>▶ Play</button>
+      <button type="button" class="btn" id="clear-focus" hidden>Clear</button>
+    </div>
+    <div class="focus-summary" id="focus-summary" hidden></div>
+    <div class="keys-hint" id="keys-hint"></div>
+  </section>
+
+  <div class="stage" id="stage"><div class="stage-inner" id="stage-inner"><div class="status">Loading tuning system…</div></div></div>
+
+  <section class="panel" aria-label="Legend">
+    <div class="legend-head">
+      <span class="label" id="legend-title">Ajnās</span>
+      <span class="hint" id="legend-hint">Hover a chip to highlight it. Click to hide or show it.</span>
+      <span class="links" id="legend-links"><button type="button" id="show-all-j">Show all</button><button type="button" id="hide-all-j">Hide all</button></span>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr (Digital Arabic Maqām Archive). Ajnās and maqāmāt are computed with DiArMaqAr's own transposition engine at ±5 cents. Outside Focus, each jins appears in its base form (taḥlīl). In Focus, rings show every jins (Core 12 or All, per the Ajnās switch) that starts on a tone of the chosen maqām, even when it runs onto tones outside the maqām, plus the ajnās DiArMaqAr finds on the maqām's degrees. Ajnās starting on a tone outside the maqām are left out. Numbers on links are the interval in cents. Each tone's horizontal position is proportional to its pitch in cents (the log of its frequency ratio), so the distance between two nodes matches the ratio between them. All tones sit on one line; a tone only a few cents from the one before it hangs just below the line, at its exact position. Press and hold a tone, or use the computer keyboard as in DiArMaqAr, to hear it; Play plays the chosen maqām, or the jins you clicked. Sound follows DiArMaqAr's defaults (triangle wave, 150 bpm eighth notes), at the tuning system's own reference frequency.</details>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<script src="data/index.js"></script>
+<script>
+(() => {
+  const INDEX = window.MAQAM_INDEX;
+  const JINS = Object.fromEntries(INDEX.ajnas.map((j) => [j.id, j]));
+  const MAQAM = Object.fromEntries(INDEX.maqamat.map((m) => [m.id, m]));
+
+  // Core ajnās and their fixed colours (bayyāt is beige).
+  const CORE = ["19", "2", "16", "4", "12", "7", "6", "5", "31", "50", "22", "26"];
+  const PALETTE = 16;
+  const baseColor = (id) => {
+    const c = CORE.indexOf(id);
+    if (c >= 0) return c;
+    const rest = INDEX.ajnas.map((j) => j.id).filter((x) => !CORE.includes(x));
+    return (12 + rest.indexOf(id)) % PALETTE;
+  };
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+
+  const state = {
+    sysId: null, mode: "core", scale: 2.5, hidden: new Set(), // scale: px per cent
+    focus: { maqamId: "", t: 0, dir: "asc", hideOthers: false },
+    pinned: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sys = () => (window.MAQAM_SYSTEMS || {})[state.sysId];
+  const jinsLabel = (id) => JINS[id] ? JINS[id].name : `jins ${id}`;
+
+  // ---------- data loading ----------
+  function loadSystem(id, done) {
+    if (window.MAQAM_SYSTEMS && window.MAQAM_SYSTEMS[id]) return done();
+    const meta = INDEX.systems.find((s) => s.id === id);
+    $("stage-inner").innerHTML = '<div class="status">Loading tuning system…</div>';
+    const el = document.createElement("script");
+    el.src = "data/" + meta.file;
+    el.onload = done;
+    el.onerror = () => { $("stage-inner").innerHTML = '<div class="status">This tuning system could not be loaded. Check that the data folder sits next to this page.</div>'; };
+    document.head.appendChild(el);
+  }
+
+  // ---------- controls ----------
+  function fillSystems() {
+    const sel = $("system");
+    sel.innerHTML = INDEX.systems.map((s) => `<option value="${esc(s.id)}">${esc(s.label)} · ${s.maqamCount} maqāmāt</option>`).join("");
+    const saved = store.get("chain.system");
+    const def = INDEX.systems.find((s) => s.id === saved) || INDEX.systems.find((s) => s.id.startsWith("allami_2025")) || INDEX.systems[0];
+    sel.value = def.id;
+    state.sysId = def.id;
+  }
+
+  function fillMaqamat() {
+    const S = sys();
+    const ids = Object.keys(S.maqamat).sort((a, b) => MAQAM[a].name.localeCompare(MAQAM[b].name));
+    const sel = $("maqam");
+    sel.innerHTML = `<option value="">— none —</option>` + ids.map((id) => `<option value="${id}">${esc(MAQAM[id].name)}</option>`).join("");
+    if (!S.maqamat[state.focus.maqamId]) state.focus.maqamId = "";
+    sel.value = state.focus.maqamId;
+    fillTonics();
+  }
+
+  function fillTonics() {
+    const S = sys();
+    const sel = $("tonic");
+    const trs = S.maqamat[state.focus.maqamId];
+    if (!trs) { sel.innerHTML = ""; sel.disabled = true; return; }
+    sel.disabled = false;
+    const opts = trs.map((tr, i) => ({ i, tone: tr.a[0], base: tr.b })).sort((x, y) => x.tone - y.tone);
+    sel.innerHTML = opts.map((o) => `<option value="${o.i}">${esc(S.tones[o.tone][0])}${o.base ? " · taḥlīl" : ""}</option>`).join("");
+    if (!trs[state.focus.t]) state.focus.t = Math.max(0, trs.findIndex((t) => t.b));
+    sel.value = String(state.focus.t);
+  }
+
+  function setPressed(a, b, onA) { $(a).setAttribute("aria-pressed", onA); $(b).setAttribute("aria-pressed", !onA); }
+
+  // ---------- model for one render ----------
+  function buildView() {
+    const S = sys();
+    const P = S.perOctave;
+    const F = state.focus;
+    const tr = F.maqamId ? (S.maqamat[F.maqamId] || [])[F.t] : null;
+    const instances = [];
+    const seen = new Set();
+    const add = (jinsId, tones, transposed) => {
+      const key = jinsId + ":" + tones.join(",");
+      if (seen.has(key)) return;
+      seen.add(key);
+      const j = JINS[jinsId];
+      const tonicName = S.tones[tones[0]][0];
+      const name = j && j.notes[0] !== tonicName ? `${j.name} al-${tonicName}` : jinsLabel(jinsId);
+      instances.push({ key, jinsId, tones, name, transposed });
+    };
+
+    let maqamTones = null, extTones = null, path = null;
+    if (tr) {
+      path = F.dir === "asc" ? tr.a : tr.d;
+      maqamTones = new Set(path);
+      // Every jins that starts on a maqām tone, even when it runs onto tones
+      // outside the maqām. Ajnās starting off the maqām are left out.
+      for (const [jid, tones] of (F.dir === "asc" ? tr.aj : tr.dj)) add(jid, tones, true);
+      const ids = Object.keys(S.ajnas).filter((id) => state.mode === "all" || CORE.includes(id));
+      for (const id of ids) {
+        for (const [tones] of S.ajnas[id]) if (maqamTones.has(tones[0])) add(id, tones, true);
+      }
+      extTones = new Set();
+      instances.forEach((it) => it.tones.forEach((t) => { if (!maqamTones.has(t)) extTones.add(t); }));
+    } else {
+      const ids = Object.keys(S.ajnas).filter((id) => state.mode === "all" || CORE.includes(id));
+      for (const id of ids) {
+        if (state.hidden.has(id)) continue;
+        const base = S.ajnas[id].find((x) => x[1]) || S.ajnas[id][0];
+        add(id, base[0], false);
+      }
+    }
+
+    // Colour: fixed per jins, bumped if a different jins in view already has it.
+    const used = new Map();
+    for (const it of instances) {
+      if (used.has(it.jinsId)) { it.color = used.get(it.jinsId); continue; }
+      const taken = new Set(used.values());
+      let c = baseColor(it.jinsId);
+      for (let k = 0; k < PALETTE && taken.has(c); k++) c = (c + 1) % PALETTE;
+      used.set(it.jinsId, c);
+      it.color = c;
+    }
+
+    // Lanes: ajnās sharing a tone get different ring radii, and a jins keeps
+    // one radius on all its tones.
+    instances.sort((a, b) => a.tones[0] - b.tones[0] || b.tones.length - a.tones.length);
+    const lanesAt = new Map();
+    let lanes = 0;
+    for (const it of instances) {
+      let lane = 0;
+      while (it.tones.some((t) => (lanesAt.get(t) || new Set()).has(lane))) lane++;
+      it.lane = lane;
+      lanes = Math.max(lanes, lane + 1);
+      it.tones.forEach((t) => { if (!lanesAt.has(t)) lanesAt.set(t, new Set()); lanesAt.get(t).add(lane); });
+    }
+
+    // Which tones are drawn.
+    let shown;
+    const focusSet = tr ? new Set([...maqamTones, ...extTones]) : null;
+    if (tr && F.hideOthers) {
+      shown = [...focusSet].sort((a, b) => a - b);
+    } else {
+      let lo = P, hi = Math.min(2 * P, S.tones.length - 1);
+      const extend = (t) => { lo = Math.min(lo, t); hi = Math.max(hi, t); };
+      if (tr) focusSet.forEach(extend);
+      else for (const id in S.ajnas) { const b = S.ajnas[id].find((x) => x[1]); if (b) b[0].forEach(extend); }
+      shown = [];
+      for (let i = lo; i <= hi; i++) shown.push(i);
+    }
+    return { S, P, tr, path, instances, lanes, shown, maqamTones, extTones };
+  }
+
+  // ---------- render ----------
+  let view = null;
+  const R0 = 25, RING0 = R0 + 3, STEP = 3.2;
+
+  function render() {
+    const S = sys();
+    if (!S) return;
+    view = buildView();
+    const { P, tr, path, instances, lanes, shown, maqamTones, extTones } = view;
+    const maxR = RING0 + Math.max(0, lanes - 1) * STEP + 4;
+    const arcSpace = tr ? 54 : 18;
+    const cy = arcSpace + maxR + 8;
+    const padX = Math.max(maxR, 40) + 10;
+
+    // Horizontal position is proportional to pitch in cents (the log of the
+    // frequency ratio), so the gap between two nodes matches their interval.
+    const c0 = S.tones[shown[0]][1];
+    const xOf = new Map(shown.map((t) => [t, padX + (S.tones[t][1] - c0) * state.scale]));
+
+    // Every node is full size on one straight line. A tone so close to the
+    // previous one that the circles would cover each other hangs just below
+    // the line instead, at its exact x.
+    const DROP = 2 * R0 + 8;
+    const rowEnd = [], rowOf = new Map();
+    for (const t of shown) {
+      const x = xOf.get(t);
+      let r = 0;
+      while (rowEnd[r] !== undefined && x - rowEnd[r] < 2 * R0 + 2) r++;
+      rowEnd[r] = x;
+      rowOf.set(t, r);
+    }
+    const yOf = new Map(shown.map((t) => [t, cy + rowOf.get(t) * DROP]));
+    const onLine = shown.filter((t) => rowOf.get(t) === 0);
+
+    const labelY = cy + Math.max(maxR, (rowEnd.length - 1) * DROP + R0) + 14;
+    // Labels sit under the bottom row; nudge right when they would overlap.
+    const labelX = new Map();
+    let prevLx = -Infinity;
+    for (const t of shown) { const lx = Math.max(xOf.get(t) - 3, prevLx + 17); labelX.set(t, lx); prevLx = lx; }
+    const lastX = xOf.get(shown[shown.length - 1]);
+    const width = Math.max(lastX, prevLx) + padX + 60;
+    const height = labelY + 125;
+
+    let svg = `<svg id="chain" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Tone chain">`;
+    svg += `<defs>`;
+    svg += `<marker id="arrow-arc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arc-head"/></marker></defs>`;
+
+    // octave boundaries
+    shown.forEach((t, k) => {
+      if (k > 0 && S.tones[t][2] !== S.tones[shown[k - 1]][2]) {
+        const x = (xOf.get(t) + xOf.get(shown[k - 1])) / 2;
+        svg += `<line class="octave-mark" x1="${x}" y1="6" x2="${x}" y2="${height - 6}"/>`;
+        svg += `<text class="octave-label" x="${x + 6}" y="16">octave ${S.tones[t][2]}</text>`;
+      }
+    });
+
+    // links (the "next" pointers)
+    const isDim = (t) => tr && !state.focus.hideOthers && !(maqamTones.has(t) || extTones.has(t));
+    for (let k = 0; k < onLine.length - 1; k++) {
+      const a = onLine[k], b = onLine[k + 1];
+      const x1 = xOf.get(a) + R0, x2 = xOf.get(b) - R0;
+      const op = isDim(a) && isDim(b) ? ' opacity="0.2"' : "";
+      if (x2 > x1) svg += `<line class="link" x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}"${op}/>`;
+      // Skip the number when a hanging tone sits between these two.
+      const between = shown.indexOf(b) - shown.indexOf(a) > 1;
+      const c = Math.round(S.tones[b][1] - S.tones[a][1]);
+      if (!between && x2 - x1 >= 22) svg += `<text class="link-cents" x="${(x1 + x2) / 2}" y="${cy - 5}"${op}>${c}</text>`;
+    }
+    // short connectors from the line down to hanging tones
+    for (const t of shown) {
+      if (!rowOf.get(t)) continue;
+      const x = xOf.get(t);
+      svg += `<line class="link" x1="${x}" y1="${cy + R0}" x2="${x}" y2="${yOf.get(t) - R0}"${isDim(t) ? ' opacity="0.2"' : ""}/>`;
+    }
+
+    // nodes (rings are drawn after, so every ring sits in front of every node)
+    for (const t of shown) {
+      const [nm, cents, , en] = S.tones[t];
+      const x = xOf.get(t), y = yOf.get(t), lx = labelX.get(t);
+      let cls = "node";
+      if (tr) {
+        if (maqamTones.has(t)) cls += " in-maqam"; else if (extTones.has(t)) cls += " ext"; else cls += " dim";
+        if (path && t === path[0]) cls += " tonic";
+      }
+      // Short guide to the label only when the label had to shift sideways.
+      const guide = lx > x + 1
+        ? `<path class="guide" d="M${x},${labelY - 12} L${lx + 3},${labelY - 3}"/>` : "";
+      svg += `<g class="${cls}" data-tone="${t}">${guide}<circle cx="${x}" cy="${y}" r="${R0}"/><text class="en" x="${x}" y="${y}">${esc(en || "")}</text>`;
+      svg += `<g transform="translate(${lx},${labelY}) rotate(52)"><text class="nm" x="0" y="0">${esc(nm === "none" ? "—" : nm)}</text><text class="ct" x="0" y="15">${cents.toFixed(0)}¢</text></g></g>`;
+    }
+
+    // rings, drawn outer lanes first, above all nodes. With a maqām chosen,
+    // the ring on a jins's first tone is bold.
+    const sorted = [...instances].sort((a, b) => b.lane - a.lane);
+    for (const it of sorted) {
+      const r = RING0 + it.lane * STEP;
+      for (const t of it.tones) {
+        if (!xOf.has(t)) continue;
+        const cls = !tr ? "ring" : t === it.tones[0] ? "ring start" : "ring rest";
+        svg += `<circle class="${cls}" data-key="${esc(it.key)}" cx="${xOf.get(t)}" cy="${yOf.get(t)}" r="${r}" stroke="var(--j${it.color})"/>`;
+      }
+    }
+
+    // hit areas on top so overlapping rings stay hoverable
+    for (const it of sorted) {
+      const r = RING0 + it.lane * STEP;
+      for (const t of it.tones) {
+        if (!xOf.has(t)) continue;
+        svg += `<circle class="ring-hit" data-key="${esc(it.key)}" cx="${xOf.get(t)}" cy="${yOf.get(t)}" r="${r}"/>`;
+      }
+    }
+
+    // maqām path arcs
+    if (tr && path) {
+      const topY = cy - maxR - 4;
+      for (let k = 0; k < path.length - 1; k++) {
+        const a = path[k], b = path[k + 1];
+        if (!xOf.has(a) || !xOf.has(b)) continue;
+        const x1 = xOf.get(a), x2 = xOf.get(b), mx = (x1 + x2) / 2;
+        const h = 14 + Math.min(18, Math.abs(x2 - x1) * 0.08);
+        svg += `<path class="arc" d="M${x1},${topY} Q${mx},${topY - h * 2} ${x2},${topY}" marker-end="url(#arrow-arc)"/>`;
+        svg += `<text class="arc-cents" x="${mx}" y="${topY - h - 3}">${Math.round(Math.abs(S.tones[b][1] - S.tones[a][1]))}</text>`;
+      }
+    }
+    svg += `</svg>`;
+    $("stage-inner").innerHTML = svg;
+    view.xOf = xOf; view.yOf = yOf; view.cy = cy; view.maxR = maxR;
+    renderLegend();
+    renderFocusSummary();
+    if (state.pinned && instances.some((i) => i.key === state.pinned)) highlight(state.pinned);
+    else state.pinned = null;
+    stopSequence();
+    updatePlayButton();
+    litCount.forEach((_, t) => paintLit(t)); // keep held notes lit across redraws
+  }
+
+  function renderLegend() {
+    const { S, tr, instances } = view;
+    const legend = $("legend");
+    if (tr) {
+      $("legend-title").textContent = "Ajnās in this maqām";
+      $("legend-hint").textContent = "Hover a chip to highlight that jins on the chain.";
+      $("legend-links").hidden = true;
+      const ordered = [...instances].sort((a, b) => a.tones[0] - b.tones[0] || a.name.localeCompare(b.name));
+      legend.innerHTML = ordered.map((it) => `<button type="button" class="chip" data-key="${esc(it.key)}" style="--c: var(--j${it.color})"><span class="dot"></span>${esc(it.name)}</button>`).join("") || '<span class="notes">No ajnās matched on this maqām’s degrees.</span>';
+      return;
+    }
+    $("legend-title").textContent = state.mode === "core" ? "Core ajnās" : "All ajnās";
+    $("legend-hint").textContent = "Hover a chip to highlight it. Click to hide or show it.";
+    $("legend-links").hidden = false;
+    const ids = Object.keys(S.ajnas).filter((id) => state.mode === "all" || CORE.includes(id))
+      .sort((a, b) => jinsLabel(a).localeCompare(jinsLabel(b)));
+    const byId = new Map(instances.map((i) => [i.jinsId, i]));
+    legend.innerHTML = ids.map((id) => {
+      const it = byId.get(id);
+      const color = it ? it.color : baseColor(id);
+      return `<button type="button" class="chip${it ? "" : " off"}" data-jins="${id}" ${it ? `data-key="${esc(it.key)}"` : ""} style="--c: var(--j${color})" aria-pressed="${!!it}"><span class="dot"></span>${esc(jinsLabel(id))}</button>`;
+    }).join("");
+  }
+
+  function renderFocusSummary() {
+    const { S, tr, path } = view;
+    const F = state.focus;
+    $("clear-focus").hidden = !tr;
+    $("focus-summary").hidden = !tr;
+    if (!tr) return;
+    const names = path.map((t) => S.tones[t][0]).join(" → ");
+    const tonic = S.tones[path[0]][0];
+    $("focus-summary").innerHTML = `<b>${esc(MAQAM[F.maqamId].name)}</b> on <b>${esc(tonic)}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)}`;
+  }
+
+  // ---------- sound (matches DiArMaqAr's default synth) ----------
+  // Frequency of tone 0 in each system, from DiArMaqAr's reference frequencies.
+  const F0 = {"ronzevalle_1904|ʿushayrān": 55, "ronzevalle_1904|yegāh": 49, "alkindi_874|ʿushayrān": 55, "alkindi_874|yegāh": 49, "alkindi_874|rāst": 65.185, "angloeuropean_1700|ʿushayrān": 55, "angloeuropean_1700|yegāh": 49, "aldik_1926a|ʿushayrān": 54.375, "aldik_1926a|dūgāh": 55, "aldik_1926b|yegāh": 49, "cairocongresstuningcommittee_1932a|yegāh": 49, "cairocongresstuningcommittee_1932b|yegāh": 49, "alladhiqi_1495|ʿushayrān": 55, "alladhiqi_1495|yegāh": 49, "alfarabi_950i|ʿushayrān": 55, "alfarabi_950i|yegāh": 49, "allami_2022|ʿushayrān": 55, "allami_2022|yegāh": 49, "angloeuropean_1800|ʿushayrān": 55, "angloeuropean_1800|yegāh": 49, "alfarabi_950g|ʿushayrān": 55, "alfarabi_950g|yegāh": 49, "ibnsina_1037|ʿushayrān": 55, "ibnsina_1037|yegāh": 49, "ibnsina_1037|rāst": 65.185, "almawsili_850|yegāh": 49, "almawsili_850|ʿushayrān": 55, "cairocongresstuningcommittee_1929|yegāh": 49, "cairocongresstuningcommittee_1929|rāst": 65.185, "alkhulaiandragheb_1904|yegāh": 49, "ibnmunajjim_912|ʿushayrān": 55, "ibnmunajjim_912|yegāh": 49, "alurmawi_1294a|ʿushayrān": 55, "alurmawi_1294a|yegāh": 49, "alurmawi_1294b|ʿushayrān": 55, "alurmawi_1294b|yegāh": 49, "meshshaqa_1899|yegāh": 49, "alfarabi_950h|ʿushayrān": 55, "mukhtarandmushrrafa_1944|rāst": 65.185, "alsabbagh_1950|ʿushayrān": 55, "alsabbagh_1950|yegāh": 49, "alsabbagh_1950|rāst": 65.185, "allaythi_1965|rāst": 65.185, "alsabbagh_1954|rāst": 65.185, "allami_2025|rāst": 65.185, "alfarabi_950j|yegāh": 49, "alfarabi_950j|rāst": 65.185, "mokhtarandmosharrafa_1937|rāst": 65.185};
+  const SOUND = { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.4, volume: 0.75, peak: (70 / 127) ** 2, step: (60 / 150) / 2 };
+  let actx = null, master = null;
+  function audio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = SOUND.volume;
+      master.connect(actx.destination);
+    }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  let octShift = 0; // − / = keys, as in DiArMaqAr (−3 to +3)
+  const freqOf = (t) => (F0[state.sysId] || 55) * 2 ** (sys().tones[t][1] / 1200 + octShift);
+  // Envelope level dt seconds after note on (attack, then decay to sustain).
+  const levelAt = (dt) => {
+    const { attack: a, decay: d, sustain: s, peak: p } = SOUND;
+    if (dt < a) return p * (dt / a);
+    if (dt < a + d) return p * (1 - (1 - s) * ((dt - a) / d));
+    return p * s;
+  };
+  function noteOn(t, at) {
+    const c = audio();
+    if (!c) return null;
+    at = at ?? c.currentTime;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freqOf(t), at);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(SOUND.peak, at + SOUND.attack);
+    g.gain.linearRampToValueAtTime(SOUND.peak * SOUND.sustain, at + SOUND.attack + SOUND.decay);
+    osc.connect(g).connect(master);
+    osc.start(at);
+    return { osc, g, start: at };
+  }
+  function noteOff(v, at) {
+    if (!v) return;
+    at = Math.max(at ?? actx.currentTime, actx.currentTime);
+    v.g.gain.cancelScheduledValues(at);
+    v.g.gain.setValueAtTime(levelAt(at - v.start), at);
+    v.g.gain.linearRampToValueAtTime(0, at + SOUND.release);
+    v.osc.stop(at + SOUND.release + 0.05);
+  }
+  // A tone stays lit while anything (mouse, key, sequence) is sounding it.
+  const litCount = new Map();
+  const paintLit = (t) => {
+    const g = document.querySelector(`#chain .node[data-tone="${t}"]`);
+    if (g) g.classList.toggle("playing", litCount.has(t));
+  };
+  const markPlaying = (t, on) => {
+    const n = (litCount.get(t) || 0) + (on ? 1 : -1);
+    if (n > 0) litCount.set(t, n); else litCount.delete(t);
+    paintLit(t);
+  };
+
+  // Sequence playback
+  let seq = null; // { voices, timers, lit }
+  function stopSequence() {
+    if (!seq) return;
+    seq.timers.forEach(clearTimeout);
+    seq.voices.forEach((v) => noteOff(v));
+    seq.lit.forEach((t) => markPlaying(t, false));
+    seq = null;
+    updatePlayButton();
+  }
+  function playSequence(tones) {
+    stopSequence();
+    const c = audio();
+    if (!c || !tones.length) return;
+    const t0 = c.currentTime + 0.05, step = SOUND.step;
+    seq = { voices: [], timers: [], lit: [] };
+    const s = seq;
+    tones.forEach((t, i) => {
+      const at = t0 + i * step;
+      const v = noteOn(t, at);
+      noteOff(v, at + step);
+      s.voices.push(v);
+      s.timers.push(setTimeout(() => { s.lit.push(t); markPlaying(t, true); }, (at - c.currentTime) * 1000));
+      s.timers.push(setTimeout(() => { s.lit.splice(s.lit.indexOf(t), 1); markPlaying(t, false); }, (at + step - c.currentTime) * 1000));
+    });
+    seq.timers.push(setTimeout(() => { seq = null; updatePlayButton(); }, (t0 + tones.length * step - c.currentTime) * 1000 + 50));
+    updatePlayButton();
+  }
+  // What Play plays: the clicked jins, else the chosen maqām.
+  function playTarget() {
+    if (!view) return null;
+    const it = state.pinned && view.instances.find((i) => i.key === state.pinned);
+    if (it) {
+      // Like DiArMaqAr: short ajnās go up and back down.
+      return it.tones.length <= 5 ? [...it.tones, ...it.tones.slice(0, -1).reverse()] : it.tones;
+    }
+    return view.path || null;
+  }
+  function updatePlayButton() {
+    const b = $("play");
+    const target = playTarget();
+    b.disabled = !seq && !target;
+    b.textContent = seq ? "■ Stop" : "▶ Play";
+    const it = state.pinned && view && view.instances.find((i) => i.key === state.pinned);
+    b.title = it ? `Play ${it.name}` : view && view.path ? "Play the maqām" : "Pick a maqām or click a jins ring to play it";
+    buildKeyMap(); // what the keyboard plays depends on the same selection
+  }
+
+  // ---------- computer keyboard (same layout as DiArMaqAr) ----------
+  const ROW_Q = ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "BracketLeft", "BracketRight"];
+  const ROW_A = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon", "Quote", "Backslash"];
+  const ROW_Z = ["Backquote", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Comma", "Period", "Slash", ""];
+  const KEY_LABEL = { Backquote: "`", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/" };
+  const keyLabel = (code) => KEY_LABEL[code] || code.slice(3).toLowerCase();
+  let keyMap = {};
+  // With a maqām: a-row ascending, q-row descending, z-row ascending an octave
+  // lower. Without one: a-row plays the clicked jins (or, with none, the first
+  // tones of octave 1) and the z-row plays them an octave lower.
+  function buildKeyMap() {
+    keyMap = {};
+    if (!view) return;
+    const S = view.S, P = view.P, N = S.tones.length;
+    const ok = (t) => Number.isInteger(t) && t >= 0 && t < N;
+    if (view.tr) {
+      const asc = view.tr.a, desc = [...view.tr.d].reverse();
+      const top = S.tones[asc[asc.length - 1]][1];
+      let slice = 0;
+      asc.forEach((t, i) => { if (S.tones[t][1] + 1200 <= top + 0.05) slice = i + 1; });
+      const ext = (arr) => [...arr, ...arr.slice(slice).map((t) => t + P), ...arr.slice(slice).map((t) => t + 2 * P)];
+      const A = ext(asc), D = ext(desc);
+      for (let i = 0; i <= 12; i++) {
+        if (ROW_Q[i] && ok(D[i]) && keyMap[ROW_Q[i]] === undefined) keyMap[ROW_Q[i]] = D[i];
+        if (ROW_Z[i] && ok(A[i] - P) && keyMap[ROW_Z[i]] === undefined) keyMap[ROW_Z[i]] = A[i] - P;
+        if (ROW_A[i] && ok(A[i])) keyMap[ROW_A[i]] = A[i];
+      }
+    } else {
+      const it = state.pinned && view.instances.find((i) => i.key === state.pinned);
+      const tones = it ? it.tones : Array.from({ length: 12 }, (_, i) => P + i);
+      tones.forEach((t, i) => {
+        if (ROW_Z[i] && ok(t - P)) keyMap[ROW_Z[i]] = t - P;
+        if (ROW_A[i] && ok(t)) keyMap[ROW_A[i]] = t;
+      });
+    }
+    renderKeysHint();
+  }
+  function renderKeysHint() {
+    const row = (codes) => codes.filter((c) => keyMap[c] !== undefined).map((c) => `<kbd>${esc(keyLabel(c))}</kbd>`).join(" ");
+    const oct = `<kbd>−</kbd> <kbd>=</kbd> octave ${octShift > 0 ? "+" : ""}${octShift}`;
+    const it = !view.tr && state.pinned && view.instances.find((i) => i.key === state.pinned);
+    $("keys-hint").innerHTML = view.tr
+      ? `Keyboard: ${row(ROW_A)} ascending · ${row(ROW_Q)} descending · ${row(ROW_Z)} octave below · ${oct}`
+      : `Keyboard: ${row(ROW_A)} ${it ? esc(it.name) : "the first 12 tones of octave 1"} · ${row(ROW_Z)} octave below · ${oct}`;
+  }
+  const keysFor = (t) => Object.keys(keyMap).filter((c) => keyMap[c] === t).map(keyLabel);
+
+  // Printable keys must not steal typing from form controls (as in DiArMaqAr).
+  const isTyping = () => {
+    const el = document.activeElement;
+    return !!el && ((el.tagName === "INPUT" && el.type !== "checkbox") || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+  };
+  const heldKeys = new Map();
+  window.addEventListener("keydown", (e) => {
+    if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || isTyping()) return;
+    if (e.code === "Minus" || e.code === "Equal") {
+      e.preventDefault();
+      octShift = Math.max(-3, Math.min(3, octShift + (e.code === "Equal" ? 1 : -1)));
+      if (view) renderKeysHint();
+      return;
+    }
+    if (e.repeat) return;
+    const t = keyMap[e.code];
+    if (t === undefined) return;
+    e.preventDefault();
+    if (heldKeys.has(e.code)) return;
+    heldKeys.set(e.code, { t, v: noteOn(t) });
+    markPlaying(t, true);
+  });
+  // Keyup releases only what keydown started, so it is not gated on typing.
+  const releaseKey = (code) => {
+    const h = heldKeys.get(code);
+    if (!h) return;
+    heldKeys.delete(code);
+    noteOff(h.v);
+    markPlaying(h.t, false);
+  };
+  window.addEventListener("keyup", (e) => releaseKey(e.code));
+  window.addEventListener("blur", () => [...heldKeys.keys()].forEach(releaseKey));
+  $("play").onclick = () => { if (seq) stopSequence(); else { const t = playTarget(); if (t) playSequence(t); } };
+
+  // Press and hold a tone to hear it.
+  let held = null;
+  const releaseHeld = () => { if (held) { noteOff(held.v); markPlaying(held.t, false); held = null; } };
+  $("stage").addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".ring-hit")) return;
+    const node = e.target.closest(".node");
+    if (!node) return;
+    e.preventDefault();
+    releaseHeld();
+    const t = +node.dataset.tone;
+    held = { t, v: noteOn(t) };
+    markPlaying(t, true);
+  });
+  window.addEventListener("pointerup", releaseHeld);
+  window.addEventListener("pointercancel", releaseHeld);
+  window.addEventListener("blur", releaseHeld);
+
+  // ---------- hover ----------
+  function highlight(key) {
+    const svg = $("chain");
+    if (!svg) return;
+    svg.classList.toggle("has-hot", !!key);
+    svg.querySelectorAll(".ring").forEach((c) => c.classList.toggle("hot", c.dataset.key === key));
+    const tip = $("tip");
+    if (!key) { tip.hidden = true; return; }
+    const it = view.instances.find((i) => i.key === key);
+    if (!it) { tip.hidden = true; return; }
+    const xs = it.tones.filter((t) => view.xOf.has(t)).map((t) => view.xOf.get(t));
+    if (!xs.length) { tip.hidden = true; return; }
+    const S = view.S;
+    const notes = it.tones.map((t) => S.tones[t][0]).join(" · ");
+    const span = Math.round(S.tones[it.tones[it.tones.length - 1]][1] - S.tones[it.tones[0]][1]);
+    tip.style.setProperty("--tip-color", `var(--j${it.color})`);
+    tip.innerHTML = `<div class="t">${esc(it.name)}</div><div class="s">${esc(notes)} · ${it.tones.length} notes · spans ${span}¢</div>`;
+    const r = RING0 + it.lane * STEP;
+    const top = Math.min(...it.tones.filter((t) => view.yOf.has(t)).map((t) => view.yOf.get(t)));
+    placeTip((Math.min(...xs) + Math.max(...xs)) / 2, top - r * 1.14 - 8);
+  }
+
+  // Position the tooltip from chain coordinates, kept inside the visible stage.
+  function placeTip(x, y) {
+    const tip = $("tip");
+    tip.hidden = false;
+    const box = $("chain").getBoundingClientRect();
+    const st = $("stage").getBoundingClientRect();
+    const half = tip.offsetWidth / 2;
+    const left = Math.min(Math.max(box.left + x, Math.max(st.left, 0) + half + 6), Math.min(st.right, window.innerWidth) - half - 6);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(box.top + y, tip.offsetHeight + 6)}px`;
+  }
+
+  function toneTip(t) {
+    const S = view.S;
+    const tip = $("tip");
+    const here = view.instances.filter((i) => i.tones.includes(t));
+    const [nm, cents, oct, en] = S.tones[t];
+    tip.style.setProperty("--tip-color", "var(--line)");
+    tip.innerHTML = `<div class="t">${esc(nm)}</div><div class="s">${esc(en)} · ${cents.toFixed(1)}¢ · octave ${oct}<br>${here.length ? "In: " + here.map((i) => esc(i.name)).join(", ") : "No ajnās shown on this tone"}${keysFor(t).length ? `<br>Key: ${keysFor(t).map(esc).join(", ")}` : ""}</div>`;
+    placeTip(view.xOf.get(t), view.yOf.get(t) - R0 - 8);
+  }
+
+  const stage = $("stage");
+  stage.addEventListener("mouseover", (e) => {
+    const ring = e.target.closest("[data-key]");
+    if (ring && ring.classList.contains("ring-hit")) return highlight(ring.dataset.key);
+    const node = e.target.closest(".node");
+    if (node && !state.pinned) { highlight(null); return toneTip(+node.dataset.tone); }
+  });
+  stage.addEventListener("mouseleave", () => highlight(state.pinned));
+  stage.addEventListener("scroll", () => highlight(state.pinned), { passive: true });
+  window.addEventListener("scroll", () => highlight(state.pinned), { passive: true });
+  stage.addEventListener("mouseout", (e) => {
+    if (!e.relatedTarget || !stage.contains(e.relatedTarget) || !e.relatedTarget.closest("[data-key], .node")) highlight(state.pinned);
+  });
+  stage.addEventListener("click", (e) => {
+    const ring = e.target.closest(".ring-hit");
+    state.pinned = ring ? (state.pinned === ring.dataset.key ? null : ring.dataset.key) : null;
+    highlight(state.pinned);
+    updatePlayButton();
+    if (state.pinned) playSequence(playTarget()); // clicking a ring plays its jins
+  });
+
+  const legend = $("legend");
+  legend.addEventListener("mouseover", (e) => { const c = e.target.closest(".chip[data-key]"); highlight(c ? c.dataset.key : state.pinned); });
+  legend.addEventListener("mouseleave", () => highlight(state.pinned));
+  legend.addEventListener("focusin", (e) => { const c = e.target.closest(".chip[data-key]"); if (c) highlight(c.dataset.key); });
+  legend.addEventListener("click", (e) => {
+    const c = e.target.closest(".chip");
+    if (!c) return;
+    if (c.dataset.jins) {
+      const id = c.dataset.jins;
+      state.hidden.has(id) ? state.hidden.delete(id) : state.hidden.add(id);
+      render();
+    } else if (c.dataset.key) {
+      state.pinned = state.pinned === c.dataset.key ? null : c.dataset.key;
+      highlight(state.pinned);
+      updatePlayButton();
+      if (state.pinned) playSequence(playTarget());
+    }
+  });
+
+  // ---------- control wiring ----------
+  $("system").addEventListener("change", (e) => {
+    e.target.blur(); // free the keyboard for playing
+    state.sysId = e.target.value;
+    store.set("chain.system", state.sysId);
+    loadSystem(state.sysId, () => { fillMaqamat(); render(); scrollToFocus(); });
+  });
+  $("mode-core").onclick = () => { state.mode = "core"; setPressed("mode-core", "mode-all", true); render(); };
+  $("mode-all").onclick = () => { state.mode = "all"; setPressed("mode-core", "mode-all", false); render(); };
+  $("zoom-in").onclick = () => { state.scale = Math.min(8, state.scale * 1.25); render(); };
+  $("zoom-out").onclick = () => { state.scale = Math.max(0.4, state.scale / 1.25); render(); };
+  $("show-all-j").onclick = () => { state.hidden.clear(); render(); };
+  $("hide-all-j").onclick = () => { Object.keys(sys().ajnas).forEach((id) => state.hidden.add(id)); render(); };
+
+  function scrollToFocus() {
+    if (view && !view.path) {
+      const x = view.xOf.get(view.P);
+      if (x !== undefined) stage.scrollTo({ left: Math.max(0, x - 60) });
+      return;
+    }
+    if (!view || !view.path) return;
+    const xs = view.path.filter((t) => view.xOf.has(t)).map((t) => view.xOf.get(t));
+    const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+    stage.scrollTo({ left: Math.max(0, mid - stage.clientWidth / 2), behavior: "smooth" });
+  }
+  $("maqam").addEventListener("change", (e) => {
+    e.target.blur();
+    state.focus.maqamId = e.target.value;
+    state.focus.t = -1;
+    fillTonics();
+    render();
+    scrollToFocus();
+  });
+  $("tonic").addEventListener("change", (e) => { e.target.blur(); state.focus.t = +e.target.value; render(); scrollToFocus(); });
+  $("dir-asc").onclick = () => { state.focus.dir = "asc"; setPressed("dir-asc", "dir-desc", true); render(); };
+  $("dir-desc").onclick = () => { state.focus.dir = "desc"; setPressed("dir-asc", "dir-desc", false); render(); };
+  $("hide-others").addEventListener("change", (e) => { state.focus.hideOthers = e.target.checked; render(); scrollToFocus(); });
+  $("clear-focus").onclick = () => { state.focus.maqamId = ""; $("maqam").value = ""; fillTonics(); render(); scrollToFocus(); };
+
+  fillSystems();
+  loadSystem(state.sysId, () => { fillMaqamat(); render(); scrollToFocus(); });
+})();
+</script>

@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqām Modulation Branches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:ital,wght@0,500;1,400&family=Noto+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one horizontal line for the maqām, tones placed by cents. Each degree
+   where al-Shawwā allows a modulation grows branches, one per jins, above and
+   below the line. Each branch's notes are also placed by cents. */
+:root {
+  --bg: #2b2533; --surface: #362f40; --surface-2: #42394e; --line: #5d526b;
+  --fg: #fbf7fd; --muted: #cbc0d6; --accent: #cf8cff; --accent-2: #ff6fb5; --gold: #ffd36e;
+  --node: #4a4058; --node-line: #b7a9c6;
+  --j0: #ffc94d; --j1: #f2dcb3; --j2: #3fe0cf; --j3: #ff8fb4;
+  --j4: #e77bff; --j5: #a99cff; --j6: #6cc4ff; --j7: #ff9f6e;
+  --j8: #c4ec5e; --j9: #ff6d8a; --j10: #6bf0a0; --j11: #fff07a;
+  --j12: #b98cff; --j13: #45d1ff; --j14: #ffb8ec; --j15: #e9bc78;
+  --font-display: "Noto Serif Display", "Iowan Old Style", Georgia, serif;
+  --font-body: "Noto Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #fdfbff; --surface: #ffffff; --surface-2: #f5effa; --line: #e3d8ec;
+    --fg: #2a2033; --muted: #74687e; --accent: #8a3fd1; --accent-2: #e0378c; --gold: #d99a00;
+    --node: #ffffff; --node-line: #a596b3;
+    --j0: #f0a800; --j1: #c49a5e; --j2: #00b8a6; --j3: #f2588f;
+    --j4: #c83fe0; --j5: #6f5cf0; --j6: #1f9bf0; --j7: #ff7a3d;
+    --j8: #7fb010; --j9: #f03e62; --j10: #1fc46a; --j11: #d4b200;
+    --j12: #9058e8; --j13: #00a9d8; --j14: #ec6fcf; --j15: #c98a3a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #fdfbff; --surface: #ffffff; --surface-2: #f5effa; --line: #e3d8ec;
+  --fg: #2a2033; --muted: #74687e; --accent: #8a3fd1; --accent-2: #e0378c; --gold: #d99a00;
+  --node: #ffffff; --node-line: #a596b3;
+  --j0: #f0a800; --j1: #c49a5e; --j2: #00b8a6; --j3: #f2588f;
+  --j4: #c83fe0; --j5: #6f5cf0; --j6: #1f9bf0; --j7: #ff7a3d;
+  --j8: #7fb010; --j9: #f03e62; --j10: #1fc46a; --j11: #d4b200;
+  --j12: #9058e8; --j13: #00a9d8; --j14: #ec6fcf; --j15: #c98a3a;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.5;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1500px; margin: 0 auto; display: grid; gap: 10px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.3rem, 2.4vw, 1.6rem); margin: 0; text-wrap: balance; }
+h1 em { color: var(--accent); font-style: italic; font-weight: 400; }
+.lede { margin: 0; color: var(--muted); font-size: 0.82rem; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.field { display: grid; gap: 2px; min-width: 0; }
+.divider { align-self: stretch; width: 1px; background: var(--line); margin: 0 4px; }
+.field > span, .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; }
+select { font: inherit; font-size: 0.85rem; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; max-width: 100%; }
+select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#system { width: 260px; }
+#maqam { width: 200px; }
+#tonic { width: 150px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.85rem; background: var(--surface-2); color: var(--muted); border: 0; padding: 4px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.btn { font: inherit; font-size: 0.85rem; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.summary { color: var(--muted); font-size: 0.82rem; }
+.summary b { color: var(--fg); font-weight: 600; }
+.keys-hint { color: var(--muted); font-size: 0.76rem; }
+.keys-hint kbd { font-family: var(--font-mono); font-size: 0.72rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--fg); }
+
+.rules { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.rule { font: inherit; font-size: 0.74rem; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; cursor: pointer; }
+.rule[aria-pressed="false"] { opacity: 0.4; text-decoration: line-through; }
+.rule .n { font-family: var(--font-mono); color: var(--gold); margin-right: 4px; }
+
+.stage { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: auto; max-height: 78vh; min-height: 320px; }
+svg { display: block; }
+.status { padding: 40px 16px; color: var(--muted); text-align: center; }
+
+/* main line */
+.spine { stroke: var(--node-line); stroke-width: 2; }
+.spine-cents { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); text-anchor: middle; }
+.tone circle { fill: var(--node); stroke: var(--fg); stroke-width: 2; }
+.tone.off circle { stroke: var(--node-line); stroke-dasharray: 3 3; fill: var(--surface); }
+.tone.tonic circle { stroke: var(--gold); stroke-width: 3; }
+.tone.pivot circle { stroke: var(--gold); }
+.tone .en { font-family: var(--font-mono); font-size: 11px; fill: var(--fg); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.tone .nm { font-size: 13px; fill: var(--fg); text-anchor: middle; }
+.tone .ct { font-family: var(--font-mono); font-size: 9.5px; fill: var(--muted); text-anchor: middle; }
+.tone .deg { font-family: var(--font-mono); font-size: 10px; fill: var(--gold); text-anchor: middle; font-weight: 500; }
+.tone { cursor: pointer; transition: opacity .18s; }
+.tone.playing circle { fill: var(--accent); stroke: var(--accent); }
+
+/* branches */
+.branch { transition: opacity .18s; cursor: pointer; }
+.branch .stem, .branch .run { fill: none; stroke: var(--c); stroke-width: 1.8; }
+.branch .hit { fill: none; stroke: transparent; stroke-width: 12; }
+.branch .bn { stroke: var(--c); stroke-width: 1.8; fill: var(--c); }
+.branch .bn.foreign { fill: var(--surface); stroke-width: 2.2; }
+.branch .bn.playing { fill: var(--fg); stroke: var(--fg); }
+.branch .bname { font-size: 12px; fill: var(--c); dominant-baseline: central; }
+.branch .bcents { font-family: var(--font-mono); font-size: 9px; fill: var(--muted); text-anchor: middle; }
+.branch .blabel { font-size: 10.5px; fill: var(--fg); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.branch .drop { stroke: var(--c); stroke-dasharray: 2 3; stroke-width: 1; opacity: 0; transition: opacity .15s; pointer-events: none; }
+svg.has-hot .branch { opacity: 0.12; }
+svg.has-hot .branch.hot { opacity: 1; }
+svg.has-hot .branch.hot .stem, svg.has-hot .branch.hot .run { stroke-width: 2.8; }
+svg.has-hot .branch.hot .blabel, svg.has-hot .branch.hot .drop { opacity: 1; }
+svg.has-hot .tone:not(.hot) { opacity: 0.45; }
+.deg, .bname, .bcents, .spine-cents, .blabel, .tone .nm, .tone .ct { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+
+.tip {
+  position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -100%);
+  background: var(--surface-2); border: 1px solid var(--tip-color, var(--line)); border-radius: 8px;
+  padding: 7px 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .28); max-width: 360px;
+}
+.tip .t { font-family: var(--font-display); font-size: 1.05rem; color: var(--tip-color, var(--fg)); line-height: 1.2; }
+.tip .s { color: var(--muted); font-size: 0.78rem; }
+
+.legend { display: grid; gap: 4px; }
+.lg-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.lg-row .label { min-width: 120px; color: var(--gold); }
+.chip { font: inherit; font-size: 0.74rem; display: inline-flex; align-items: center; gap: 5px; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 4px; cursor: pointer; }
+.chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.chip:hover, .chip.on { border-color: var(--c); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 0.76rem; align-items: center; }
+.key svg { display: inline-block; vertical-align: middle; margin-right: 4px; }
+.notes { color: var(--muted); font-size: 0.75rem; }
+.notes summary { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .branch, .tone, .blabel, .drop { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Maqām <em>Modulation Branches</em></h1>
+    <p class="lede">The line is the maqām, its tones spaced by cents. Where al-Shawwā allows a modulation, the degree grows a branch for each jins you can move to.</p>
+  </header>
+
+  <section class="panel" aria-label="Settings">
+    <div class="row">
+      <label class="field"><span>Tuning system</span><select id="system"></select></label>
+      <label class="field"><span>Maqām</span><select id="maqam"></select></label>
+      <label class="field"><span>Starting note</span><select id="tonic"></select></label>
+      <div class="field"><span>Line</span>
+        <div class="seg" role="group" aria-label="Line direction">
+          <button type="button" id="dir-asc" aria-pressed="true">Asc</button>
+          <button type="button" id="dir-desc" aria-pressed="false">Desc</button>
+        </div>
+      </div>
+      <span class="divider" aria-hidden="true"></span>
+      <div class="field"><span>Ajnās</span>
+        <div class="seg" role="group" aria-label="Ajnās shown">
+          <button type="button" id="mode-core" aria-pressed="true">Core 12</button>
+          <button type="button" id="mode-all" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <div class="field"><span>Spacing</span>
+        <div class="seg" role="group" aria-label="Spacing">
+          <button type="button" id="zoom-out" aria-label="Tighter">−</button>
+          <button type="button" id="zoom-fit">Fit</button>
+          <button type="button" id="zoom-in" aria-label="Wider">+</button>
+        </div>
+      </div>
+      <button type="button" class="btn primary" id="play" disabled>▶ Play</button>
+    </div>
+    <div class="rules" id="rules"></div>
+    <div class="summary" id="summary"></div>
+    <div class="keys-hint" id="keys-hint"></div>
+  </section>
+
+  <div class="stage" id="stage"><div class="status">Loading…</div></div>
+
+  <section class="panel" aria-label="Branches by degree">
+    <div class="key">
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--accent-2)" stroke="var(--accent-2)" stroke-width="1.8"/></svg>jins note that is in the maqām</span>
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--surface)" stroke="var(--accent-2)" stroke-width="2.2"/></svg>new note the modulation brings in</span>
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--surface)" stroke="var(--node-line)" stroke-width="2" stroke-dasharray="3 3"/></svg>pivot outside the line</span>
+      <span>Hover a branch for its notes. Click it to modulate: the keyboard then plays the maqām up to the branch's first note, and the jins from there.</span>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr (Digital Arabic Maqām Archive). The branches come from DiArMaqAr's own implementation of Sāmī al-Shawwā's 1946 modulation guidelines (ajnās mode, ±5 cents): modulation on the tonic, on the third (or the niṣf below it when the third is not a natural note), on the fourth and fifth, and on the sixth (ascending, descending, or when no third is available). Both the maqām line and every branch place tones by cents, so equal distances mean equal intervals and a branch note sits right above or below the maqām tone of the same pitch. Numbers are intervals in cents. Sound follows DiArMaqAr's defaults (triangle wave, 150 bpm eighth notes).</details>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<script src="data/index.js"></script>
+<script>
+(() => {
+  const INDEX = window.MAQAM_INDEX;
+  const JINS = Object.fromEntries(INDEX.ajnas.map((j) => [j.id, j]));
+  const MAQAM = Object.fromEntries(INDEX.maqamat.map((m) => [m.id, m]));
+  const CORE = ["19", "2", "16", "4", "12", "7", "6", "5", "31", "50", "22", "26"];
+  const PALETTE = 16;
+  const baseColor = (id) => {
+    const c = CORE.indexOf(id);
+    if (c >= 0) return c;
+    const rest = INDEX.ajnas.map((j) => j.id).filter((x) => !CORE.includes(x));
+    return (12 + rest.indexOf(id)) % PALETTE;
+  };
+  // al-Shawwā's rules, in the order of the degrees they act on.
+  const RULES = [
+    ["1", "I", "Tonic"], ["3", "III", "Third"], ["3a", "III−", "Niṣf below third"],
+    ["4", "IV", "Fourth"], ["5", "V", "Fifth"], ["6n", "VI", "Sixth (no third)"],
+    ["6a", "VI↑", "Sixth, ascending"], ["6d", "VI↓", "Sixth, descending"],
+  ];
+  const RULE = Object.fromEntries(RULES.map(([c, n, l]) => [c, { n, l }]));
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const state = { sysId: null, maqamId: "", t: 0, dir: "asc", mode: "core", scale: null, rulesOff: new Set(), pinned: null };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sys = () => (window.MAQAM_SYSTEMS || {})[state.sysId];
+  const mods = () => (window.MAQAM_MODS || {})[state.sysId];
+
+  // ---------- data loading ----------
+  function loadScript(src) {
+    return new Promise((ok, fail) => {
+      const el = document.createElement("script");
+      el.src = src; el.onload = ok; el.onerror = fail;
+      document.head.appendChild(el);
+    });
+  }
+  async function loadSystem(id) {
+    const meta = INDEX.systems.find((s) => s.id === id);
+    $("stage").innerHTML = '<div class="status">Loading tuning system…</div>';
+    const jobs = [];
+    if (!sys()) jobs.push(loadScript("data/" + meta.file));
+    if (!mods()) jobs.push(loadScript("data-mod/" + meta.file.replace("system-", "mod-")));
+    try { await Promise.all(jobs); }
+    catch { $("stage").innerHTML = '<div class="status">This tuning system could not be loaded. Check that the data and data-mod folders sit next to this page.</div>'; return false; }
+    return true;
+  }
+
+  // ---------- controls ----------
+  function fillSystems() {
+    const sel = $("system");
+    sel.innerHTML = INDEX.systems.map((s) => `<option value="${esc(s.id)}">${esc(s.label)} · ${s.maqamCount} maqāmāt</option>`).join("");
+    const saved = store.get("mod.system");
+    const def = INDEX.systems.find((s) => s.id === saved) || INDEX.systems.find((s) => s.id.startsWith("allami_2025")) || INDEX.systems[0];
+    sel.value = def.id;
+    state.sysId = def.id;
+  }
+  function fillMaqamat() {
+    const S = sys();
+    const ids = Object.keys(S.maqamat).sort((a, b) => MAQAM[a].name.localeCompare(MAQAM[b].name));
+    if (!S.maqamat[state.maqamId]) {
+      const saved = store.get("mod.maqam");
+      state.maqamId = S.maqamat[saved] ? saved : (ids.find((id) => MAQAM[id].name === "maqām rāst") || ids[0]);
+      state.t = -1;
+    }
+    $("maqam").innerHTML = ids.map((id) => `<option value="${id}">${esc(MAQAM[id].name)}</option>`).join("");
+    $("maqam").value = state.maqamId;
+    fillTonics();
+  }
+  function fillTonics() {
+    const S = sys();
+    const trs = S.maqamat[state.maqamId];
+    const opts = trs.map((tr, i) => ({ i, tone: tr.a[0], base: tr.b })).sort((x, y) => x.tone - y.tone);
+    $("tonic").innerHTML = opts.map((o) => `<option value="${o.i}">${esc(S.tones[o.tone][0])}${o.base ? " · taḥlīl" : ""}</option>`).join("");
+    if (!trs[state.t]) state.t = Math.max(0, trs.findIndex((t) => t.b));
+    $("tonic").value = String(state.t);
+  }
+  const setPressed = (a, b, onA) => { $(a).setAttribute("aria-pressed", onA); $(b).setAttribute("aria-pressed", !onA); };
+  function renderRuleChips(present) {
+    $("rules").innerHTML = '<span class="label">Al-Shawwā degree</span>' + RULES.filter(([c]) => present.has(c)).map(([c, n, l]) =>
+      `<button type="button" class="rule" data-rule="${c}" aria-pressed="${!state.rulesOff.has(c)}"><span class="n">${n}</span>${esc(l)}</button>`).join("")
+      + (present.size ? "" : '<span class="summary">al-Shawwā allows no jins modulation here.</span>');
+  }
+
+  // ---------- model ----------
+  function buildView() {
+    const S = sys(), M = mods();
+    const tr = S.maqamat[state.maqamId][state.t];
+    const mod = (M[state.maqamId] || [])[state.t] || { m: [] };
+    // The data stops below the octave, so the line closes on the tonic an octave up.
+    const withOctave = (arr) => {
+      const top = arr[0] + S.perOctave;
+      const ok = top < S.tones.length && Math.abs(S.tones[top][1] - S.tones[arr[0]][1] - 1200) < 30;
+      return ok && !arr.includes(top) && S.tones[arr[arr.length - 1]][1] < S.tones[top][1] ? [...arr, top] : arr;
+    };
+    const asc = withOctave(tr.a), descRev = withOctave([...tr.d].reverse());
+    const line = state.dir === "asc" ? asc : descRev;
+    const lineSet = new Set(line);
+    const maqamTones = new Set([...asc, ...descRev]);
+
+    const present = new Set();
+    mod.m.forEach(([r]) => r.split(" ").forEach((c) => present.add(c)));
+    let branches = mod.m.map(([r, jid, tones]) => {
+      const rules = r.split(" ");
+      const j = JINS[jid];
+      const tonicName = S.tones[tones[0]][0];
+      const name = j && j.notes[0] !== tonicName ? `${j.name} al-${tonicName}` : (j ? j.name : `jins ${jid}`);
+      return { key: jid + ":" + tones.join(","), jid, tones, rules, name, color: baseColor(jid) };
+    });
+    const allCount = branches.length;
+    branches = branches.filter((b) => (state.mode === "all" || CORE.includes(b.jid)) && b.rules.some((c) => !state.rulesOff.has(c)));
+
+    // Pivots: the tone each branch grows from. One not on the line is added to it.
+    // A degree stays labelled even when Core 12 hides all of its ajnās.
+    const pivots = new Map();
+    for (const [r, , tones] of mod.m) {
+      const on = r.split(" ").filter((c) => !state.rulesOff.has(c));
+      if (!on.length) continue;
+      if (!pivots.has(tones[0])) pivots.set(tones[0], new Set());
+      on.forEach((c) => pivots.get(tones[0]).add(c));
+    }
+    const spine = [...new Set([...line, ...pivots.keys()])].sort((a, b) => S.tones[a][1] - S.tones[b][1]);
+    return { S, tr, mod, asc, descRev, line, lineSet, maqamTones, spine, pivots, branches, present, allCount };
+  }
+
+  // ---------- render ----------
+  let view = null;
+  const R = 21, BR = 6.5, LANE = 40, PAD = 60;
+
+  function fitScale(v) {
+    const S = v.S;
+    let hi = S.tones[v.spine[v.spine.length - 1]][1];
+    v.branches.forEach((b) => { hi = Math.max(hi, S.tones[b.tones[b.tones.length - 1]][1]); });
+    const lo = S.tones[v.spine[0]][1];
+    const span = Math.max(1, hi - lo);
+    const avail = Math.max(320, $("stage").clientWidth - 2 * PAD - 220);
+    // Never so tight that two line tones overlap.
+    let minGap = Infinity;
+    for (let k = 1; k < v.spine.length; k++) minGap = Math.min(minGap, S.tones[v.spine[k]][1] - S.tones[v.spine[k - 1]][1]);
+    const need = minGap < Infinity ? (2 * R + 6) / Math.max(minGap, 1) : 0.5;
+    return Math.min(4, Math.max(need, avail / span, 0.35));
+  }
+
+  function render() {
+    const S = sys();
+    if (!S || !state.maqamId) return;
+    view = buildView();
+    const v = view;
+    if (state.scale === null) state.scale = fitScale(v);
+    const k = state.scale;
+    const c0 = S.tones[v.spine[0]][1];
+    const X = (t) => PAD + (S.tones[t][1] - c0) * k;
+
+    // Lanes: each branch takes a horizontal lane above or below the line.
+    // Higher pivots are placed first, so they sit nearer the line and the
+    // stems of lower pivots pass outside them without crossing. A lane is
+    // shared when the branch's run and every stem it would cut stay clear.
+    const labelW = (b) => 14 + b.name.length * 6.6;
+    const cents = (t) => S.tones[t][1];
+    const order = [...v.branches].sort((a, b) => cents(b.tones[0]) - cents(a.tones[0])
+      || cents(a.tones[a.tones.length - 1]) - cents(b.tones[b.tones.length - 1]) || a.name.localeCompare(b.name));
+    const sides = { up: [], down: [] }; // per lane: [from, to, pivot]
+    const turn = new Map();
+    for (const b of order) {
+      const p = b.tones[0];
+      const x0 = X(p) - 6, xEnd = X(b.tones[b.tones.length - 1]) + labelW(b);
+      const xStem = X(b.tones[1] ?? p) + 6;
+      const hits = (L, a, z, samePivotOk) => (L || []).some(([u, w, q]) => a < w && u < z && !(samePivotOk && q === p));
+      const tryFit = (side) => {
+        const L = sides[side];
+        for (let i = 0; i <= L.length; i++) {
+          if (hits(L[i], x0, xEnd, false)) continue;
+          let ok = true;
+          for (let j = 0; j < i && ok; j++) if (hits(L[j], x0, xStem, true)) ok = false;
+          if (ok) return i;
+        }
+        // Pivots too close together for a clean fan: take the first free run.
+        let i = 0;
+        while (hits(L[i], x0, xEnd, false)) i++;
+        return i;
+      };
+      const n = turn.get(p) || 0;
+      turn.set(p, n + 1);
+      const first = n % 2 ? "down" : "up", other = first === "up" ? "down" : "up";
+      let side = first, li = tryFit(first);
+      const lj = tryFit(other);
+      if (lj < li) { side = other; li = lj; }
+      for (let j = 0; j <= li; j++) if (!sides[side][j]) sides[side][j] = [];
+      sides[side][li].push([x0, xEnd, p]);
+      for (let j = 0; j < li; j++) sides[side][j].push([x0, xStem, p]); // the stem passes through
+      b.side = side; b.lane = li;
+    }
+    const upN = sides.up.length, downN = sides.down.length;
+    const top = 30 + upN * LANE + 40;
+    const cy = top + R;
+    const labelBlock = 78; // room for staggered tone labels
+    const bottomStart = cy + R + labelBlock;
+    const height = bottomStart + downN * LANE + 30;
+    let xmax = 0;
+    v.spine.forEach((t) => { xmax = Math.max(xmax, X(t)); });
+    order.forEach((b) => { xmax = Math.max(xmax, X(b.tones[b.tones.length - 1]) + labelW(b)); });
+    const width = Math.ceil(xmax + PAD);
+    const laneY = (b) => b.side === "up" ? cy - R - 34 - b.lane * LANE : bottomStart + 12 + b.lane * LANE;
+
+    let svg = `<svg id="tree" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(MAQAM[state.maqamId].name)} with modulation branches">`;
+
+    // branches first, so the line's nodes sit on top of the stems
+    for (const b of order) {
+      const y = laneY(b), x0 = X(b.tones[0]);
+      const x1 = X(b.tones[1] ?? b.tones[0]);
+      const sy = b.side === "up" ? cy - R : cy + R;
+      const stem = `M${x0},${sy} C${x0},${(sy + y) / 2} ${x0 + (x1 - x0) * 0.25},${y} ${x1},${y}`;
+      const xs = b.tones.map(X);
+      let g = `<g class="branch" data-key="${esc(b.key)}" style="--c: var(--j${b.color})">`;
+      g += `<path class="stem" d="${stem}"/><path class="hit" d="${stem}"/>`;
+      if (b.tones.length > 1) {
+        g += `<line class="run" x1="${xs[1]}" y1="${y}" x2="${xs[xs.length - 1]}" y2="${y}"/>`;
+        g += `<line class="hit" x1="${xs[1]}" y1="${y}" x2="${xs[xs.length - 1] + labelW(b)}" y2="${y}"/>`;
+      }
+      b.tones.forEach((t, i) => {
+        if (i === 0) return;
+        const x = xs[i];
+        const foreign = !v.maqamTones.has(t);
+        // dashed drop to the line, shown on hover: where this note sits against the maqām
+        g += `<line class="drop" x1="${x}" y1="${y}" x2="${x}" y2="${b.side === "up" ? cy - R : cy + R}"/>`;
+        g += `<circle class="bn${foreign ? " foreign" : ""}" data-tone="${t}" cx="${x}" cy="${y}" r="${BR}"/>`;
+        const gap = x - xs[i - 1];
+        if (gap >= 24) g += `<text class="bcents" x="${(x + xs[i - 1]) / 2}" y="${y - 5}">${Math.round(S.tones[t][1] - S.tones[b.tones[i - 1]][1])}</text>`;
+        const ly = b.side === "up" ? y - 11 : y + 18;
+        g += `<text class="blabel" x="${x}" y="${ly}" text-anchor="middle">${esc(S.tones[t][0])}</text>`;
+      });
+      g += `<text class="bname" x="${xs[xs.length - 1] + 12}" y="${y}">${esc(b.name)}</text></g>`;
+      svg += g;
+    }
+
+    // the maqām line
+    const sp = v.spine;
+    for (let i = 0; i < sp.length - 1; i++) {
+      const a = X(sp[i]) + R, z = X(sp[i + 1]) - R;
+      if (z > a) svg += `<line class="spine" x1="${a}" y1="${cy}" x2="${z}" y2="${cy}"/>`;
+      if (z - a >= 22) svg += `<text class="spine-cents" x="${(a + z) / 2}" y="${cy - 5}">${Math.round(S.tones[sp[i + 1]][1] - S.tones[sp[i]][1])}</text>`;
+    }
+    const degOf = new Map(v.line.map((t, i) => [t, i + 1]));
+    // Close tones get their labels staggered so the names do not collide.
+    const drop = new Map();
+    let prevX = -Infinity, prevDrop = 0;
+    for (const t of sp) {
+      const d = X(t) - prevX < 78 && !prevDrop ? 30 : 0;
+      drop.set(t, d); prevX = X(t); prevDrop = d;
+    }
+    for (const t of sp) {
+      const [nm, cents, , en] = S.tones[t];
+      const x = X(t);
+      const rules = v.pivots.get(t);
+      let cls = "tone";
+      if (!v.lineSet.has(t)) cls += " off";
+      if (t === v.tr.a[0]) cls += " tonic";
+      if (rules && rules.size) cls += " pivot";
+      svg += `<g class="${cls}" data-tone="${t}">`;
+      svg += `<circle cx="${x}" cy="${cy}" r="${R}"/><text class="en" x="${x}" y="${cy}">${esc(en || "")}</text>`;
+      const tag = rules && rules.size ? RULES.filter(([c]) => rules.has(c)).map(([, n]) => n).join(" ") : "";
+      if (tag) svg += `<text class="deg" x="${x}" y="${cy - R - 6}">${esc(tag)}</text>`;
+      const dy = drop.get(t);
+      svg += `<text class="nm" x="${x}" y="${cy + R + 16 + dy}">${esc(nm)}</text>`;
+      svg += `<text class="ct" x="${x}" y="${cy + R + 30 + dy}">${degOf.has(t) ? degOf.get(t) + " · " : ""}${cents.toFixed(0)}¢</text></g>`;
+    }
+    svg += `</svg>`;
+    const sx = $("stage").scrollLeft;
+    $("stage").innerHTML = svg;
+    $("stage").scrollLeft = sx;
+    view.X = X; view.cy = cy; view.laneY = laneY;
+
+    renderRuleChips(v.present);
+    renderSummary();
+    renderLegend();
+    if (state.pinned && !v.branches.some((b) => b.key === state.pinned)) state.pinned = null;
+    highlight(state.pinned);
+    stopSequence();
+    updatePlay();
+  }
+
+  function renderSummary() {
+    const { S, tr, line, branches, allCount } = view;
+    const names = line.map((t) => S.tones[t][0]).join(" → ");
+    const hidden = allCount - branches.length;
+    $("summary").innerHTML = `<b>${esc(MAQAM[state.maqamId].name)}</b> on <b>${esc(S.tones[tr.a[0]][0])}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)} · <b>${branches.length}</b> branch${branches.length === 1 ? "" : "es"}${hidden > 0 ? ` (${hidden} more hidden by the filters)` : ""}`;
+  }
+
+  function renderLegend() {
+    const { S, branches, pivots } = view;
+    const rows = [...pivots.keys()].sort((a, b) => S.tones[a][1] - S.tones[b][1]).map((t) => {
+      const here = branches.filter((b) => b.tones[0] === t).sort((a, b) => a.name.localeCompare(b.name));
+      const tag = RULES.filter(([c]) => pivots.get(t).has(c)).map(([, n]) => n).join(" ");
+      const chips = here.map((b) => `<button type="button" class="chip${state.pinned === b.key ? " on" : ""}" data-key="${esc(b.key)}" style="--c: var(--j${b.color})"><span class="dot"></span>${esc(b.name)}</button>`).join("")
+        || '<span class="notes">none with the current filters</span>';
+      return `<div class="lg-row"><span class="label">${esc(tag)} · ${esc(S.tones[t][0])}</span>${chips}</div>`;
+    });
+    $("legend").innerHTML = rows.join("") || '<span class="notes">No modulation branches for this maqām.</span>';
+  }
+
+  // ---------- hover / tooltip ----------
+  function highlight(key, toneKey) {
+    const svg = $("tree");
+    if (!svg) return;
+    const hotBranches = new Set();
+    if (key) hotBranches.add(key);
+    if (toneKey !== undefined) view.branches.filter((b) => b.tones[0] === toneKey).forEach((b) => hotBranches.add(b.key));
+    const any = hotBranches.size > 0;
+    svg.classList.toggle("has-hot", any);
+    svg.querySelectorAll(".branch").forEach((g) => g.classList.toggle("hot", hotBranches.has(g.dataset.key)));
+    const hotTones = new Set();
+    view.branches.filter((b) => hotBranches.has(b.key)).forEach((b) => b.tones.forEach((t) => hotTones.add(t)));
+    svg.querySelectorAll(".tone").forEach((g) => g.classList.toggle("hot", hotTones.has(+g.dataset.tone) || +g.dataset.tone === toneKey));
+    document.querySelectorAll("#legend .chip").forEach((c) => c.classList.toggle("on", hotBranches.has(c.dataset.key)));
+  }
+  function placeTip(x, y) {
+    const tip = $("tip");
+    tip.hidden = false;
+    const box = $("tree").getBoundingClientRect(), st = $("stage").getBoundingClientRect();
+    const half = tip.offsetWidth / 2;
+    const left = Math.min(Math.max(box.left + x, Math.max(st.left, 0) + half + 6), Math.min(st.right, window.innerWidth) - half - 6);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(box.top + y, tip.offsetHeight + 6)}px`;
+  }
+  function branchTip(key) {
+    const b = view.branches.find((x) => x.key === key);
+    if (!b) return hideTip();
+    const S = view.S;
+    const steps = b.tones.slice(1).map((t, i) => Math.round(S.tones[t][1] - S.tones[b.tones[i]][1]));
+    const added = b.tones.filter((t) => !view.maqamTones.has(t)).map((t) => S.tones[t][0]);
+    const tip = $("tip");
+    tip.style.setProperty("--tip-color", `var(--j${b.color})`);
+    tip.innerHTML = `<div class="t">${esc(b.name)}</div><div class="s">${esc(b.tones.map((t) => S.tones[t][0]).join(" · "))}<br>steps ${steps.join(" + ")} = ${steps.reduce((a, c) => a + c, 0)}¢<br>Rule: ${b.rules.map((c) => esc(RULE[c].n + " " + RULE[c].l.toLowerCase())).join(", ")}<br>${added.length ? "New notes: " + esc(added.join(", ")) : "Uses only notes of the maqām"}</div>`;
+    const xs = b.tones.map(view.X);
+    placeTip((xs[0] + xs[xs.length - 1]) / 2, view.laneY(b) - 22);
+  }
+  function toneTip(t) {
+    const S = view.S;
+    const [nm, cents, oct, en] = S.tones[t];
+    const n = view.branches.filter((b) => b.tones[0] === t).length;
+    const rules = view.pivots.get(t);
+    const tip = $("tip");
+    tip.style.setProperty("--tip-color", rules ? "var(--gold)" : "var(--line)");
+    tip.innerHTML = `<div class="t">${esc(nm)}</div><div class="s">${esc(en)} · ${cents.toFixed(1)}¢ · octave ${oct}${view.lineSet.has(t) ? "" : "<br>Not on this line of the maqām"}${rules ? `<br>${RULES.filter(([c]) => rules.has(c)).map(([, nn, l]) => esc(nn + " " + l.toLowerCase())).join(", ")} · ${n} branch${n === 1 ? "" : "es"} shown` : ""}${keysFor(t).length ? `<br>Key: ${keysFor(t).map(esc).join(", ")}` : ""}</div>`;
+    placeTip(view.X(t), view.cy - R - 18);
+  }
+  const hideTip = () => { $("tip").hidden = true; };
+
+  const stage = $("stage");
+  stage.addEventListener("mouseover", (e) => {
+    const g = e.target.closest(".branch");
+    if (g) { highlight(g.dataset.key); return branchTip(g.dataset.key); }
+    const n = e.target.closest(".tone");
+    if (n) { const t = +n.dataset.tone; highlight(state.pinned, view.pivots.has(t) ? t : undefined); return toneTip(t); }
+    highlight(state.pinned); hideTip();
+  });
+  stage.addEventListener("mouseleave", () => { highlight(state.pinned); hideTip(); });
+  stage.addEventListener("scroll", hideTip, { passive: true });
+  window.addEventListener("scroll", hideTip, { passive: true });
+  stage.addEventListener("click", (e) => {
+    const g = e.target.closest(".branch");
+    if (e.target.closest(".tone")) return;
+    state.pinned = g ? (state.pinned === g.dataset.key ? null : g.dataset.key) : null;
+    highlight(state.pinned);
+    updatePlay();
+  });
+  const legend = $("legend");
+  legend.addEventListener("mouseover", (e) => { const c = e.target.closest(".chip"); highlight(c ? c.dataset.key : state.pinned); });
+  legend.addEventListener("mouseleave", () => highlight(state.pinned));
+  legend.addEventListener("click", (e) => {
+    const c = e.target.closest(".chip");
+    if (!c) return;
+    state.pinned = state.pinned === c.dataset.key ? null : c.dataset.key;
+    highlight(state.pinned);
+    updatePlay();
+    if (state.pinned) {
+      const b = view.branches.find((x) => x.key === state.pinned);
+      const x = view.X(b.tones[0]);
+      stage.scrollTo({ left: Math.max(0, x - 80), top: Math.max(0, view.laneY(b) - stage.clientHeight / 2), behavior: "smooth" });
+    }
+  });
+
+  // ---------- sound (DiArMaqAr defaults) ----------
+  const F0 = {"ronzevalle_1904|ʿushayrān": 55, "ronzevalle_1904|yegāh": 49, "alkindi_874|ʿushayrān": 55, "alkindi_874|yegāh": 49, "alkindi_874|rāst": 65.185, "angloeuropean_1700|ʿushayrān": 55, "angloeuropean_1700|yegāh": 49, "aldik_1926a|ʿushayrān": 54.375, "aldik_1926a|dūgāh": 55, "aldik_1926b|yegāh": 49, "cairocongresstuningcommittee_1932a|yegāh": 49, "cairocongresstuningcommittee_1932b|yegāh": 49, "alladhiqi_1495|ʿushayrān": 55, "alladhiqi_1495|yegāh": 49, "alfarabi_950i|ʿushayrān": 55, "alfarabi_950i|yegāh": 49, "allami_2022|ʿushayrān": 55, "allami_2022|yegāh": 49, "angloeuropean_1800|ʿushayrān": 55, "angloeuropean_1800|yegāh": 49, "alfarabi_950g|ʿushayrān": 55, "alfarabi_950g|yegāh": 49, "ibnsina_1037|ʿushayrān": 55, "ibnsina_1037|yegāh": 49, "ibnsina_1037|rāst": 65.185, "almawsili_850|yegāh": 49, "almawsili_850|ʿushayrān": 55, "cairocongresstuningcommittee_1929|yegāh": 49, "cairocongresstuningcommittee_1929|rāst": 65.185, "alkhulaiandragheb_1904|yegāh": 49, "ibnmunajjim_912|ʿushayrān": 55, "ibnmunajjim_912|yegāh": 49, "alurmawi_1294a|ʿushayrān": 55, "alurmawi_1294a|yegāh": 49, "alurmawi_1294b|ʿushayrān": 55, "alurmawi_1294b|yegāh": 49, "meshshaqa_1899|yegāh": 49, "alfarabi_950h|ʿushayrān": 55, "mukhtarandmushrrafa_1944|rāst": 65.185, "alsabbagh_1950|ʿushayrān": 55, "alsabbagh_1950|yegāh": 49, "alsabbagh_1950|rāst": 65.185, "allaythi_1965|rāst": 65.185, "alsabbagh_1954|rāst": 65.185, "allami_2025|rāst": 65.185, "alfarabi_950j|yegāh": 49, "alfarabi_950j|rāst": 65.185, "mokhtarandmosharrafa_1937|rāst": 65.185};
+  const SOUND = { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.4, volume: 0.75, peak: (70 / 127) ** 2, step: (60 / 150) / 2 };
+  let actx = null, master = null;
+  function audio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      master = actx.createGain(); master.gain.value = SOUND.volume; master.connect(actx.destination);
+    }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  const freqOf = (t) => (F0[state.sysId] || 55) * 2 ** (sys().tones[t][1] / 1200 + octShift);
+  const levelAt = (dt) => { const { attack: a, decay: d, sustain: s, peak: p } = SOUND; return dt < a ? p * dt / a : dt < a + d ? p * (1 - (1 - s) * (dt - a) / d) : p * s; };
+  function noteOn(t, at) {
+    const c = audio(); if (!c) return null;
+    at = at ?? c.currentTime;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = "triangle"; osc.frequency.setValueAtTime(freqOf(t), at);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(SOUND.peak, at + SOUND.attack);
+    g.gain.linearRampToValueAtTime(SOUND.peak * SOUND.sustain, at + SOUND.attack + SOUND.decay);
+    osc.connect(g).connect(master); osc.start(at);
+    return { osc, g, start: at };
+  }
+  function noteOff(v, at) {
+    if (!v) return;
+    at = Math.max(at ?? actx.currentTime, actx.currentTime);
+    v.g.gain.cancelScheduledValues(at);
+    v.g.gain.setValueAtTime(levelAt(at - v.start), at);
+    v.g.gain.linearRampToValueAtTime(0, at + SOUND.release);
+    v.osc.stop(at + SOUND.release + 0.05);
+  }
+  // Light the tone on the line, and on the branch too when one is given.
+  const lit = (t, on, branchKey) => {
+    let sel = `#tree .tone[data-tone="${t}"]`;
+    if (branchKey) sel += `, #tree .branch[data-key="${CSS.escape(branchKey)}"] .bn[data-tone="${t}"]`;
+    document.querySelectorAll(sel).forEach((el) => el.classList.toggle("playing", on));
+  };
+  let seq = null;
+  function stopSequence() {
+    if (!seq) return;
+    seq.timers.forEach(clearTimeout); seq.voices.forEach((v) => noteOff(v));
+    document.querySelectorAll("#tree .playing").forEach((el) => el.classList.remove("playing"));
+    seq = null; updatePlay();
+  }
+  function playSequence(target) {
+    stopSequence();
+    const c = audio();
+    if (!c || !target) return;
+    const { tones, key } = target;
+    const t0 = c.currentTime + 0.05, step = SOUND.step;
+    const s = seq = { voices: [], timers: [] };
+    tones.forEach((t, i) => {
+      const at = t0 + i * step, v = noteOn(t, at);
+      noteOff(v, at + step); s.voices.push(v);
+      s.timers.push(setTimeout(() => lit(t, true, key), (at - c.currentTime) * 1000));
+      s.timers.push(setTimeout(() => lit(t, false, key), (at + step - c.currentTime) * 1000));
+    });
+    s.timers.push(setTimeout(() => { if (seq === s) { seq = null; updatePlay(); } }, (t0 + tones.length * step - c.currentTime) * 1000 + 50));
+    updatePlay();
+  }
+  // Play: the line in its direction, modulated to the clicked branch if any.
+  function playTarget() {
+    if (!view) return null;
+    const b = state.pinned && view.branches.find((x) => x.key === state.pinned);
+    const tones = modulated(view.line, b);
+    return { key: b ? b.key : null, tones: state.dir === "asc" ? tones : [...tones].reverse() };
+  }
+  function updatePlay() {
+    const b = $("play");
+    b.disabled = !view;
+    b.textContent = seq ? "■ Stop" : "▶ Play";
+    const br = state.pinned && view && view.branches.find((x) => x.key === state.pinned);
+    b.title = br ? `Play ${br.name}` : "Play the maqām";
+    buildKeyMap(); // the number row follows the clicked branch
+  }
+
+  // ---------- computer keyboard (layout as in DiArMaqAr) ----------
+  // a-row: the maqām ascending, then on into the next octave. q-row: the
+  // descending form, low to high. z-row: ascending an octave lower.
+  // Number row: the clicked branch. − and = shift the octave.
+  const ROW_Q = ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "BracketLeft", "BracketRight"];
+  const ROW_A = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon", "Quote", "Backslash"];
+  const ROW_Z = ["Backquote", "KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Comma", "Period", "Slash"];
+  const KEY_LABEL = { Backquote: "`", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/" };
+  const keyLabel = (code) => KEY_LABEL[code] || code.slice(3).toLowerCase();
+  let keyMap = {}, octShift = 0;
+  function buildKeyMap() {
+    keyMap = {};
+    if (!view) return;
+    const S = view.S, P = S.perOctave, N = S.tones.length;
+    const ok = (t) => Number.isInteger(t) && t >= 0 && t < N;
+    // Continue a scale into the octaves above, skipping the repeated tonic.
+    const ext = (arr) => {
+      const top = S.tones[arr[arr.length - 1]][1];
+      const above = arr.filter((t) => S.tones[t][1] + 1200 > top + 0.05);
+      return [...arr, ...above.map((t) => t + P), ...above.map((t) => t + 2 * P)];
+    };
+    const b = state.pinned && view.branches.find((x) => x.key === state.pinned);
+    const A = ext(modulated(view.asc, b)), D = ext(modulated(view.descRev, b));
+    // Jins notes are lit on the branch, everything else on the line.
+    const entry = (t) => ({ t, key: b && b.tones.includes(t) && t !== b.tones[0] ? b.key : null });
+    ROW_A.forEach((c, i) => { if (ok(A[i])) keyMap[c] = entry(A[i]); });
+    ROW_Q.forEach((c, i) => { if (ok(D[i])) keyMap[c] = entry(D[i]); });
+    ROW_Z.forEach((c, i) => { if (ok(A[i] - P)) keyMap[c] = { t: A[i] - P }; });
+    renderKeysHint(b);
+  }
+  // The scale after modulating to branch b: the maqām's notes up to and
+  // including b's first note, then the jins, then the maqām again above the
+  // jins's top note. Without a branch, the maqām itself.
+  function modulated(arr, b) {
+    if (!b) return arr;
+    const c = (t) => view.S.tones[t][1];
+    const lo = c(b.tones[0]), hi = c(b.tones[b.tones.length - 1]);
+    return [...arr.filter((t) => c(t) < lo - 0.05), ...b.tones, ...arr.filter((t) => c(t) > hi + 0.05)];
+  }
+  function renderKeysHint(b) {
+    const row = (codes) => { const ks = codes.filter((c) => keyMap[c]); return ks.length ? `<kbd>${esc(keyLabel(ks[0]))}</kbd>–<kbd>${esc(keyLabel(ks[ks.length - 1]))}</kbd>` : ""; };
+    const S = view.S;
+    const what = !b ? "the maqām"
+      : b.tones[0] === view.asc[0] ? `${esc(b.name)}, then ${esc(MAQAM[state.maqamId].name)} above it`
+      : `${esc(MAQAM[state.maqamId].name)} up to ${esc(S.tones[b.tones[0]][0])}, then ${esc(b.name)}`;
+    $("keys-hint").innerHTML = `Keyboard plays ${what}: ${row(ROW_A)} ascending · ${row(ROW_Q)} descending · ${row(ROW_Z)} octave below · <kbd>−</kbd> <kbd>=</kbd> octave ${octShift > 0 ? "+" : ""}${octShift}`
+      + (b ? " · click the branch again to go back" : " · click a branch to modulate to it");
+  }
+  const keysFor = (t) => Object.keys(keyMap).filter((c) => keyMap[c].t === t).map(keyLabel);
+  const isTyping = () => {
+    const el = document.activeElement;
+    return !!el && ((el.tagName === "INPUT" && el.type !== "checkbox") || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+  };
+  const heldKeys = new Map();
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || isTyping()) return;
+    if (e.code === "Minus" || e.code === "Equal") {
+      e.preventDefault();
+      octShift = Math.max(-3, Math.min(3, octShift + (e.code === "Equal" ? 1 : -1)));
+      if (view) renderKeysHint(state.pinned && view.branches.find((x) => x.key === state.pinned));
+      return;
+    }
+    const k = keyMap[e.code];
+    if (!k) return;
+    e.preventDefault();
+    if (e.repeat || heldKeys.has(e.code)) return;
+    heldKeys.set(e.code, { ...k, v: noteOn(k.t) });
+    lit(k.t, true, k.key);
+  });
+  // Keyup releases only what keydown started, so it is not gated on typing.
+  const releaseKey = (code) => {
+    const h = heldKeys.get(code);
+    if (!h) return;
+    heldKeys.delete(code);
+    noteOff(h.v);
+    lit(h.t, false, h.key);
+  };
+  window.addEventListener("keyup", (e) => releaseKey(e.code));
+  window.addEventListener("blur", () => [...heldKeys.keys()].forEach(releaseKey));
+  $("play").onclick = () => { if (seq) stopSequence(); else playSequence(playTarget()); };
+  // Press and hold a line tone to hear it.
+  let held = null;
+  const release = () => { if (held) { noteOff(held.v); lit(held.t, false); held = null; } };
+  stage.addEventListener("pointerdown", (e) => {
+    const n = e.target.closest(".tone");
+    if (!n) return;
+    e.preventDefault(); release();
+    const t = +n.dataset.tone;
+    held = { t, v: noteOn(t) }; lit(t, true);
+  });
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+  window.addEventListener("blur", release);
+
+  // ---------- wiring ----------
+  // A focused dropdown would swallow the playing keys, so let go of it after a pick.
+  document.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") e.target.blur(); });
+  // Keep the maqām line in view when the branches make the picture tall.
+  const centerLine = () => { if (view && view.cy) stage.scrollTop = Math.max(0, view.cy - stage.clientHeight / 2); };
+  const fresh = () => { state.scale = null; state.pinned = null; render(); stage.scrollLeft = 0; centerLine(); };
+  $("system").addEventListener("change", async (e) => {
+    state.sysId = e.target.value; store.set("mod.system", state.sysId);
+    if (await loadSystem(state.sysId)) { fillMaqamat(); fresh(); }
+  });
+  $("maqam").addEventListener("change", (e) => { state.maqamId = e.target.value; store.set("mod.maqam", state.maqamId); state.t = -1; fillTonics(); fresh(); });
+  $("tonic").addEventListener("change", (e) => { state.t = +e.target.value; fresh(); });
+  $("dir-asc").onclick = () => { state.dir = "asc"; setPressed("dir-asc", "dir-desc", true); render(); };
+  $("dir-desc").onclick = () => { state.dir = "desc"; setPressed("dir-asc", "dir-desc", false); render(); };
+  $("mode-core").onclick = () => { state.mode = "core"; setPressed("mode-core", "mode-all", true); state.scale = null; render(); centerLine(); };
+  $("mode-all").onclick = () => { state.mode = "all"; setPressed("mode-core", "mode-all", false); state.scale = null; render(); centerLine(); };
+  $("zoom-in").onclick = () => { state.scale = Math.min(6, state.scale * 1.25); render(); };
+  $("zoom-out").onclick = () => { state.scale = Math.max(0.2, state.scale / 1.25); render(); };
+  $("zoom-fit").onclick = () => { state.scale = null; render(); };
+  $("rules").addEventListener("click", (e) => {
+    const b = e.target.closest(".rule");
+    if (!b) return;
+    const c = b.dataset.rule;
+    state.rulesOff.has(c) ? state.rulesOff.delete(c) : state.rulesOff.add(c);
+    render();
+  });
+
+  (async () => {
+    fillSystems();
+    if (await loadSystem(state.sysId)) { fillMaqamat(); render(); centerLine(); }
+  })();
+})();
+</script>
+</body>
+</html>
