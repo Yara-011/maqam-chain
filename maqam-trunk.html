@@ -211,7 +211,7 @@ svg.has-hot .br.hot .stem { stroke-width: 3.2; }
     <div class="legend" id="legend"></div>
   </section>
 
-  <details class="notes"><summary>About the trunk</summary>Data: DiArMaqAr (Digital Arabic Maqām Archive), computed with its own transposition engine at ±5 cents. The trunk shows one octave (more when a maqām reaches further), plus any tones the branches run onto. Tones are placed in proportion to their pitch in cents, so the distance between two tones matches the interval between them; a tone only a few cents from the one before it hangs just below the trunk, at its exact position. Every jins (Core 12 or All) with a transposition starting on a trunk tone is one branch: it rises from that tone, then runs right, with a bead above each of its notes. Branches do not branch again. With a maqām chosen, its tones are outlined (the tonic in gold), branches starting on them are drawn bold, and the rest fade. Hover a branch to see its notes marked on the trunk. Press and hold a tone to hear it, click a branch to hear its jins, or use the computer keyboard as in DiArMaqAr. Sound follows DiArMaqAr's defaults (triangle wave, 150 bpm eighth notes) at the tuning system's own reference frequency.</details>
+  <details class="notes"><summary>About the trunk</summary>Data: DiArMaqAr, the Digital Arabic Maqām Archive (diarmaqar.net), developed by Khyam Allami with Ibrahim El Khansa at the Music Intelligence Lab, American University of Beirut. The data was exported in October 2026 and covers 28 tuning systems (48 versions, counting their different starting notes), 44 ajnās and 145 maqāmāt. No single version can build all of them. DiArMaqAr's own transposition engine finds where each jins and maqām can be placed. It allows ±5 cents on each step between neighbouring notes, so differences can add up over several notes. The trunk starts with one octave, from the tuning system's starting note. It widens to fit the chosen maqām and any tones the branches run onto. Horizontal distance is proportional to cents, so equal distances mean equal frequency ratios. Tones too close to fit side by side at the current spacing hang below the trunk, at their exact horizontal position. Within the starting octave and the chosen maqām's range, each placement of a jins (Core 12 or All, unless hidden in the legend) is one branch from its first note, with a bead for every later note. Tones added only to fit the ends of branches do not grow branches, and branches do not branch again. There are 16 colours for 44 ajnās. The Core 12 each have their own, but with All, some ajnās share a colour, so check the name. With a maqām chosen, its tones in the selected direction are outlined in their own octave (the tonic in gold). Branches starting on them are bold, even if they use notes outside the maqām, and the rest fade. This is the page's own rule, so a bold branch does not by itself mean DiArMaqAr counts that jins as part of the maqām. Hover a branch to mark its notes on the trunk. Tone positions in cents are counted from the lowest tone in the data, an octave below the tuning system's starting note, so they are 1,200 higher than DiArMaqAr's own values. They are rounded to 0.1 cent in the data and may be rounded further on screen. Press and hold a tone to hear it, or click a branch to hear its jins. When a maqām is chosen, the computer keyboard uses the same layout as DiArMaqAr. Sound uses DiArMaqAr's default triangle wave and tempo (eighth notes at 150 bpm), tuned to its reference frequency for the tuning system's starting note. DiArMaqAr's drone, which is on by default there, is not included.</details>
 </div>
 
 <div class="tip" id="tip" hidden></div>
@@ -432,7 +432,7 @@ svg.has-hot .br.hot .stem { stroke-width: 3.2; }
       let cls = "node";
       if (maqamTones) cls += maqamTones.has(t) ? " in-maqam" : " dim";
       else if (t > hi) cls += " ext";
-      if (path && t === path[0]) cls += " tonic";
+      if (tr && t === tr.a[0]) cls += " tonic"; // descending paths end on the tonic
       const guide = lx > x + 1 ? `<path class="name-guide" d="M${x},${labelY - 12} L${lx + 3},${labelY - 3}"/>` : "";
       svg += `<g class="${cls}" data-tone="${t}">${guide}<circle cx="${x}" cy="${y}" r="${R}"/><text class="en" x="${x}" y="${y}">${esc(en || "")}</text>`;
       svg += `<g transform="translate(${lx},${labelY}) rotate(52)"><text class="nm" x="0" y="0">${esc(nm === "none" ? "—" : nm)}</text><text class="ct" x="0" y="15">${cents.toFixed(0)}¢</text></g></g>`;
@@ -468,7 +468,7 @@ svg.has-hot .br.hot .stem { stroke-width: 3.2; }
     $("focus-summary").hidden = !tr;
     if (!tr) return;
     const names = path.map((t) => S.tones[t][0]).join(" → ");
-    $("focus-summary").innerHTML = `<b>${esc(MAQAM[state.focus.maqamId].name)}</b> on <b>${esc(S.tones[path[0]][0])}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)}`;
+    $("focus-summary").innerHTML = `<b>${esc(MAQAM[state.focus.maqamId].name)}</b> on <b>${esc(S.tones[tr.a[0]][0])}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)}`;
   }
 
   // ---------- hover + tooltips ----------

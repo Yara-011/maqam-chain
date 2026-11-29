@@ -186,7 +186,7 @@ svg.has-hot .br.hot .inm { opacity: 1; }
 <div class="wrap">
   <header>
     <h1>Maqām <em>Jins Tree</em></h1>
-    <p class="lede">Each branch is a jins starting on a tone. It ends on the jins's last tone, which branches again. Every note of a jins can branch again. Pick a maqām to light up its own subtree: the ajnās made only of its notes, growing from its tonic.</p>
+    <p class="lede">Each branch is a jins starting on a tone, and every note of a jins can branch again. Pick a maqām to light up its own subtree: the ajnās made only of its notes, growing from its tonic.</p>
   </header>
 
   <section class="panel toolbar" aria-label="Settings">
@@ -235,7 +235,7 @@ svg.has-hot .br.hot .inm { opacity: 1; }
     <div class="legend" id="legend"></div>
   </section>
 
-  <details class="notes"><summary>About the tree</summary>Data: DiArMaqAr (Digital Arabic Maqām Archive), computed with its own transposition engine at ±5 cents. Each tone in the tree branches once for every jins (Core 12 or All) that has a transposition starting on it. A branch shows every note of its jins as a tone tinted in the jins's colour, and ends on its last tone, where the tree branches again. The same tone can appear many times, once for each way of reaching it. Click a tone's name to open or close its branches; <span style="color:var(--accent-2)">+N</span> marks branches not shown yet. With a maqām chosen, a branch lights up only when every note of its jins is a note of the maqām (in any octave) and it grows from the root through other lit branches. The lit branches and their tones (the tonic in gold) form the maqām's own subtree; everything else fades, and Only maqām branches removes it. Press and hold a tone to hear it, click a branch to hear its jins, or use the computer keyboard as in DiArMaqAr. Sound follows DiArMaqAr's defaults (triangle wave, 150 bpm eighth notes) at the tuning system's own reference frequency.</details>
+  <details class="notes"><summary>About the tree</summary>Data: DiArMaqAr, the Digital Arabic Maqām Archive (diarmaqar.net), developed by Khyam Allami with Ibrahim El Khansa at the Music Intelligence Lab, American University of Beirut. The data was exported in October 2026 and covers 28 tuning systems (48 versions, counting their different starting notes), 44 ajnās and 145 maqāmāt. No single version can build all of them. DiArMaqAr's own transposition engine finds where each jins and maqām can be placed. It allows ±5 cents on each step between neighbouring notes, so differences can add up over several notes. The root is the tone you choose, and choosing a maqām or its starting note sets it to the maqām's tonic. Up to the chosen depth, each note branches once for every jins (Core 12 or All, unless hidden in the legend) with a placement starting on it. A branch begins at that note and shows the rest of the jins as a row of notes in the jins's colour. Every note in the row can branch again. The same tone can appear many times, once for each way of reaching it. Click a note's name to open or close its branches. <span style="color:var(--accent-2)">+N</span> means N branches are closed. The tree stops at 8,000 tones, and a message above it says if any were left out. There are 16 colours for 44 ajnās. The Core 12 each have their own, but with All, some ajnās share a colour, so check the name. With a maqām chosen, a branch lights up only when every note of its jins is in the maqām in the selected direction (in any octave) and it grows from the root through other lit branches. The tonic is outlined in gold. Everything else fades, and Only maqām branches removes the faded branches. This is the page's own rule, not DiArMaqAr's analysis of the maqām, and it only lights ajnās that can be reached from the root within the depth shown. Distances in this tree are not to scale. Tone positions in cents are counted from the lowest tone in the data, an octave below the tuning system's starting note, so they are 1,200 higher than DiArMaqAr's own values. They are rounded to 0.1 cent in the data and may be rounded further on screen. Press and hold a tone to hear it. To hear a jins, click its name or the short line before its first note in the row. When a maqām is chosen, the computer keyboard uses the same layout as DiArMaqAr. Sound uses DiArMaqAr's default triangle wave and tempo (eighth notes at 150 bpm), tuned to its reference frequency for the tuning system's starting note. DiArMaqAr's drone, which is on by default there, is not included.</details>
 </div>
 
 <div class="tip" id="tip" hidden></div>
@@ -348,7 +348,7 @@ svg.has-hot .br.hot .inm { opacity: 1; }
     const path = tr ? (F.dir === "asc" ? tr.a : tr.d) : null;
     // Maqām tones count in every octave (same pitch class).
     const maqamPC = path ? new Set(path.map((t) => t % P)) : null;
-    const tonicPC = path ? path[0] % P : null;
+    const tonicPC = tr ? tr.a[0] % P : null; // descending paths end on the tonic
     const by = startsIndex(S);
     let count = 0, truncated = false;
     const branches = [], notes = [];
@@ -503,7 +503,7 @@ svg.has-hot .br.hot .inm { opacity: 1; }
     $("focus-summary").hidden = !tr;
     if (!tr) return;
     const names = path.map((t) => S.tones[t][0]).join(" → ");
-    $("focus-summary").innerHTML = `<b>${esc(MAQAM[state.focus.maqamId].name)}</b> on <b>${esc(S.tones[path[0]][0])}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)}`;
+    $("focus-summary").innerHTML = `<b>${esc(MAQAM[state.focus.maqamId].name)}</b> on <b>${esc(S.tones[tr.a[0]][0])}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)}`;
   }
 
   // ---------- hover + tooltips ----------

@@ -214,7 +214,7 @@ svg.has-hot .ring.start.hot { stroke-width: 4; }
     <div class="legend" id="legend"></div>
   </section>
 
-  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr (Digital Arabic Maqām Archive). Ajnās and maqāmāt are computed with DiArMaqAr's own transposition engine at ±5 cents. Outside Focus, each jins appears in its base form (taḥlīl). In Focus, rings show every jins (Core 12 or All, per the Ajnās switch) that starts on a tone of the chosen maqām, even when it runs onto tones outside the maqām, plus the ajnās DiArMaqAr finds on the maqām's degrees. Ajnās starting on a tone outside the maqām are left out. Numbers on links are the interval in cents. Each tone's horizontal position is proportional to its pitch in cents (the log of its frequency ratio), so the distance between two nodes matches the ratio between them. All tones sit on one line; a tone only a few cents from the one before it hangs just below the line, at its exact position. Press and hold a tone, or use the computer keyboard as in DiArMaqAr, to hear it; Play plays the chosen maqām, or the jins you clicked. Sound follows DiArMaqAr's defaults (triangle wave, 150 bpm eighth notes), at the tuning system's own reference frequency.</details>
+  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr, the Digital Arabic Maqām Archive (diarmaqar.net), developed by Khyam Allami with Ibrahim El Khansa at the Music Intelligence Lab, American University of Beirut. The data was exported in October 2026 and covers 28 tuning systems (48 versions, counting their different starting notes), 44 ajnās and 145 maqāmāt. No single version can build all of them. DiArMaqAr's own transposition engine finds where each jins and maqām can be placed. It allows ±5 cents on each step between neighbouring notes, so differences can add up over several notes. With no maqām chosen, each jins appears once, in its base form (taḥlīl). With a maqām chosen, rings show every jins (Core 12 or All) that starts on one of its notes in the selected direction and the same octave, even when it runs onto tones outside the maqām. The ajnās DiArMaqAr finds on the maqām's notes always show, whichever Ajnās setting is on. Ajnās starting on any other tone are left out, so a ring does not by itself mean DiArMaqAr counts that jins as part of the maqām. A bold ring marks a jins's first note. Horizontal distance is proportional to cents, so equal distances mean equal frequency ratios. Tones too close to fit side by side at the current spacing hang below the line, at their exact horizontal position. Numbers between tones are intervals in cents, where there is room and no hanging tone in between. Numbers on the arcs are the intervals between the maqām's consecutive notes. Tone positions in cents are counted from the lowest tone in the data, an octave below the tuning system's starting note, so they are 1,200 higher than DiArMaqAr's own values. They are rounded to 0.1 cent in the data and may be rounded further on screen. Press and hold a tone to hear it, or click a ring to hear its jins. Play plays the selected jins, or the chosen maqām in the selected direction. When a maqām is chosen, the computer keyboard uses the same layout as DiArMaqAr. Sound uses DiArMaqAr's default triangle wave and tempo (eighth notes at 150 bpm), tuned to its reference frequency for the tuning system's starting note. DiArMaqAr's drone, which is on by default there, is not included.</details>
 </div>
 
 <div class="tip" id="tip" hidden></div>
@@ -459,7 +459,7 @@ svg.has-hot .ring.start.hot { stroke-width: 4; }
       let cls = "node";
       if (tr) {
         if (maqamTones.has(t)) cls += " in-maqam"; else if (extTones.has(t)) cls += " ext"; else cls += " dim";
-        if (path && t === path[0]) cls += " tonic";
+        if (tr && t === tr.a[0]) cls += " tonic"; // descending paths end on the tonic
       }
       // Short guide to the label only when the label had to shift sideways.
       const guide = lx > x + 1
@@ -544,7 +544,7 @@ svg.has-hot .ring.start.hot { stroke-width: 4; }
     $("focus-summary").hidden = !tr;
     if (!tr) return;
     const names = path.map((t) => S.tones[t][0]).join(" → ");
-    const tonic = S.tones[path[0]][0];
+    const tonic = S.tones[tr.a[0]][0];
     $("focus-summary").innerHTML = `<b>${esc(MAQAM[F.maqamId].name)}</b> on <b>${esc(tonic)}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)}`;
   }
 

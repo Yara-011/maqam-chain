@@ -201,7 +201,7 @@ svg.has-hot .ring.hot { opacity: 1; stroke-width: 2.8; transform: scale(1.18); }
     <div class="legend" id="legend"></div>
   </section>
 
-  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr (Digital Arabic Maqām Archive). Ajnās and maqāmāt are computed with DiArMaqAr's own transposition engine at ±5 cents. Outside Focus, each jins appears in its base form (taḥlīl). In Focus, rings show the ajnās found on each degree of the chosen maqām, including the octave above it. Numbers on links are the interval in cents.</details>
+  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr, the Digital Arabic Maqām Archive (diarmaqar.net), developed by Khyam Allami with Ibrahim El Khansa at the Music Intelligence Lab, American University of Beirut. The data was exported in October 2026 and covers 28 tuning systems (48 versions, counting their different starting notes), 44 ajnās and 145 maqāmāt. No single version can build all of them. DiArMaqAr's own transposition engine finds where each jins and maqām can be placed. It allows ±5 cents on each step between neighbouring notes, so differences can add up over several notes. With no maqām chosen, each jins appears once, in its base form (taḥlīl). With a maqām chosen, rings show the ajnās DiArMaqAr finds starting on each of its notes in the selected direction, whichever Ajnās setting is on. These ajnās use only the maqām's notes and can continue into the octave above. Numbers between tones are the interval in cents between neighbouring tones shown, where there is room. Numbers on the arcs are the intervals between the maqām's consecutive notes. Tone positions in cents are counted from the lowest tone in the data, an octave below the tuning system's starting note, so they are 1,200 higher than DiArMaqAr's own values. They are rounded to 0.1 cent in the data and may be rounded further on screen.</details>
 </div>
 
 <div class="tip" id="tip" hidden></div>
@@ -419,7 +419,7 @@ svg.has-hot .ring.hot { opacity: 1; stroke-width: 2.8; transform: scale(1.18); }
       let cls = "node";
       if (tr) {
         if (maqamTones.has(t)) cls += " in-maqam"; else if (extTones.has(t)) cls += " ext"; else cls += " dim";
-        if (path && t === path[0]) cls += " tonic";
+        if (tr && t === tr.a[0]) cls += " tonic"; // descending paths end on the tonic
       }
       svg += `<g class="${cls}" data-tone="${t}"><circle cx="${x}" cy="${cy}" r="${R0}"/><text class="en" x="${x}" y="${cy}">${esc(en || "")}</text>`;
       svg += `<g transform="translate(${x - 3},${labelY}) rotate(52)"><text class="nm" x="0" y="0">${esc(nm === "none" ? "—" : nm)}</text><text class="ct" x="0" y="15">${cents.toFixed(0)}¢</text></g></g>`;
@@ -486,7 +486,7 @@ svg.has-hot .ring.hot { opacity: 1; stroke-width: 2.8; transform: scale(1.18); }
     $("focus-summary").hidden = !tr;
     if (!tr) return;
     const names = path.map((t) => S.tones[t][0]).join(" → ");
-    const tonic = S.tones[path[0]][0];
+    const tonic = S.tones[tr.a[0]][0];
     $("focus-summary").innerHTML = `<b>${esc(MAQAM[F.maqamId].name)}</b> on <b>${esc(tonic)}</b>${tr.b ? " (taḥlīl)" : ""} · ${esc(names)}`;
   }
 
