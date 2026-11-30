@@ -197,6 +197,7 @@ svg.has-hot .ring.start.hot { stroke-width: 4; }
       </div>
       <label class="check"><input type="checkbox" id="hide-others"> Hide others</label>
       <button type="button" class="btn primary" id="play" disabled>▶ Play</button>
+      <button type="button" class="btn" id="randomize" disabled>Randomize</button>
       <button type="button" class="btn" id="clear-focus" hidden>Clear</button>
     </div>
     <div class="focus-summary" id="focus-summary" hidden></div>
@@ -214,7 +215,7 @@ svg.has-hot .ring.start.hot { stroke-width: 4; }
     <div class="legend" id="legend"></div>
   </section>
 
-  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr, the Digital Arabic Maqām Archive (diarmaqar.net), developed by Khyam Allami with Ibrahim El Khansa at the Music Intelligence Lab, American University of Beirut. The data was exported in October 2026 and covers 28 tuning systems (48 versions, counting their different starting notes), 44 ajnās and 145 maqāmāt. No single version can build all of them. DiArMaqAr's own transposition engine finds where each jins and maqām can be placed. It allows ±5 cents on each step between neighbouring notes, so differences can add up over several notes. With no maqām chosen, each jins appears once, in its base form (taḥlīl). With a maqām chosen, rings show every jins (Core 12 or All) that starts on one of its notes in the selected direction and the same octave, even when it runs onto tones outside the maqām. The ajnās DiArMaqAr finds on the maqām's notes always show, whichever Ajnās setting is on. Ajnās starting on any other tone are left out, so a ring does not by itself mean DiArMaqAr counts that jins as part of the maqām. A bold ring marks a jins's first note. Horizontal distance is proportional to cents, so equal distances mean equal frequency ratios. Tones too close to fit side by side at the current spacing hang below the line, at their exact horizontal position. Numbers between tones are intervals in cents, where there is room and no hanging tone in between. Numbers on the arcs are the intervals between the maqām's consecutive notes. Tone positions in cents are counted from the lowest tone in the data, an octave below the tuning system's starting note, so they are 1,200 higher than DiArMaqAr's own values. They are rounded to 0.1 cent in the data and may be rounded further on screen. Press and hold a tone to hear it, or click a ring to hear its jins. Play plays the selected jins, or the chosen maqām in the selected direction. When a maqām is chosen, the computer keyboard uses the same layout as DiArMaqAr. Sound uses DiArMaqAr's default triangle wave and tempo (eighth notes at 150 bpm), tuned to its reference frequency for the tuning system's starting note. DiArMaqAr's drone, which is on by default there, is not included.</details>
+  <details class="notes"><summary>About the data</summary>Data: DiArMaqAr, the Digital Arabic Maqām Archive (diarmaqar.net), developed by Khyam Allami with Ibrahim El Khansa at the Music Intelligence Lab, American University of Beirut. The data was exported in October 2026 and covers 28 tuning systems (48 versions, counting their different starting notes), 44 ajnās and 145 maqāmāt. No single version can build all of them. DiArMaqAr's own transposition engine finds where each jins and maqām can be placed. It allows ±5 cents on each step between neighbouring notes, so differences can add up over several notes. With no maqām chosen, each jins appears once, in its base form (taḥlīl). With a maqām chosen, rings show every jins (Core 12 or All) that starts on one of its notes in the selected direction and the same octave, even when it runs onto tones outside the maqām. The ajnās DiArMaqAr finds on the maqām's notes always show, whichever Ajnās setting is on. Ajnās starting on any other tone are left out, so a ring does not by itself mean DiArMaqAr counts that jins as part of the maqām. A bold ring marks a jins's first note. Horizontal distance is proportional to cents, so equal distances mean equal frequency ratios. Tones too close to fit side by side at the current spacing hang below the line, at their exact horizontal position. Numbers between tones are intervals in cents, where there is room and no hanging tone in between. Numbers on the arcs are the intervals between the maqām's consecutive notes. Tone positions in cents are counted from the lowest tone in the data, an octave below the tuning system's starting note, so they are 1,200 higher than DiArMaqAr's own values. They are rounded to 0.1 cent in the data and may be rounded further on screen. Press and hold a tone to hear it, or click a ring to hear its jins. Randomize picks one of the ajnās shown, each equally likely, and plays it. With a maqām chosen, it picks one that starts on one of the maqām's notes in the selected direction. It never picks the same one twice in a row, and it does not follow al-Shawwā's modulation rules. Play plays the selected jins, or the chosen maqām in the selected direction. When a maqām is chosen, the computer keyboard uses the same layout as DiArMaqAr. Sound uses DiArMaqAr's default triangle wave and tempo (eighth notes at 150 bpm), tuned to its reference frequency for the tuning system's starting note. DiArMaqAr's drone, which is on by default there, is not included.</details>
 </div>
 
 <div class="tip" id="tip" hidden></div>
@@ -653,6 +654,7 @@ svg.has-hot .ring.start.hot { stroke-width: 4; }
     b.textContent = seq ? "■ Stop" : "▶ Play";
     const it = state.pinned && view && view.instances.find((i) => i.key === state.pinned);
     b.title = it ? `Play ${it.name}` : view && view.path ? "Play the maqām" : "Pick a maqām or click a jins ring to play it";
+    updateRandomize();
     buildKeyMap(); // what the keyboard plays depends on the same selection
   }
 
@@ -736,6 +738,28 @@ svg.has-hot .ring.start.hot { stroke-width: 4; }
   window.addEventListener("keyup", (e) => releaseKey(e.code));
   window.addEventListener("blur", () => [...heldKeys.keys()].forEach(releaseKey));
   $("play").onclick = () => { if (seq) stopSequence(); else { const t = playTarget(); if (t) playSequence(t); } };
+
+  // ---------- randomize ----------
+  // The ajnās shown, minus the current one. With a maqām, these all start on
+  // one of its notes.
+  const randomPool = () => (view && view.S === sys() ? view.instances.filter((i) => i.key !== state.pinned) : []);
+  function updateRandomize() {
+    const b = $("randomize");
+    b.disabled = !randomPool().length;
+    b.title = b.disabled ? "No other jins to pick" : view.tr ? "Pick a random jins that starts on one of the maqām's notes" : "Pick a random jins";
+  }
+  // Selects and plays a random jins, as clicking its ring would.
+  $("randomize").onclick = () => {
+    const pool = randomPool();
+    if (!pool.length) return;
+    const it = pool[Math.floor(Math.random() * pool.length)];
+    state.pinned = it.key;
+    const xs = it.tones.filter((t) => view.xOf.has(t)).map((t) => view.xOf.get(t));
+    if (xs.length) stage.scrollTo({ left: Math.max(0, (Math.min(...xs) + Math.max(...xs)) / 2 - stage.clientWidth / 2), behavior: "instant" });
+    highlight(it.key);
+    updatePlayButton();
+    playSequence(playTarget());
+  };
 
   // Press and hold a tone to hear it.
   let held = null;
